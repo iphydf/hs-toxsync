@@ -12,11 +12,15 @@ module Tox.Sync.Store
   , eventBytes
   , storeGraphs
   , storedIds
+  , storedCount
+  , storedByteCount
   , headsOf
   , allHeads
   , countIn
+  , idsIn
   , missing
   , frontier
+  , lowestRank
   , ancestors
   , byRank
   , displayOrder
@@ -47,10 +51,19 @@ data EventStore = EventStore
   , heads      :: Map GraphId [EventId]
   , referenced :: Map GraphId (Set EventId)
     -- ^ Parents of each graph's events.
+  , waiting    :: Map EventId (Set EventId)
+    -- ^ The events waiting for each parent we don't have yet.
+  , gaps       :: Map GraphId (Set EventId)
+    -- ^ The events with a parent we don't have yet, per graph. This is the
+    -- 'frontier'.
+  , lowest     :: Map GraphId Word64
+    -- ^ The lowest rank per graph.
+  , byteCount  :: Int
+    -- ^ The size of all the events as they came.
   }
 
 emptyStore :: EventStore
-emptyStore = EventStore Map.empty Map.empty Map.empty Map.empty
+emptyStore = EventStore Map.empty Map.empty Map.empty Map.empty Map.empty Map.empty Map.empty 0
 
 maxEvent :: Int
 maxEvent = 64 * 1024
@@ -59,7 +72,7 @@ maxEvent = 64 * 1024
 maxRank :: Word64
 maxRank = 2 ^ (53 :: Int)
 
--- | Unless it's there already.
+-- | Does nothing if it's there already.
 insert :: BS.ByteString -> EventStore -> Either String (EventId, EventStore)
 insert bytes store
   | BS.length bytes > maxEvent = Left "Event too long"
@@ -84,7 +97,7 @@ checkRank event store
       _ | length known == length (eventParents event) -> eventRank event == maximum known + 1
         | otherwise -> eventRank event > maximum known
 
--- | After every head of its graph.
+-- | A new event, after every head of its graph.
 create :: GraphId -> PublicKey -> Int64 -> Content -> EventStore -> (EventId, BS.ByteString, EventStore)
 create graph author time c store = (i, bytes, add i event bytes store)
   where
@@ -102,10 +115,20 @@ add i event bytes store = store
   , graphs = Map.insertWith (++) graph [i] (graphs store)
   , heads = Map.insert graph heads' (heads store)
   , referenced = Map.insert graph (Set.union refs (Set.fromList (eventParents event))) (referenced store)
+  , waiting = foldl (\m p -> Map.insertWith Set.union p (Set.singleton i) m) (Map.delete i (waiting store)) absent
+  , gaps = (if null absent then id else Map.insertWith Set.union graph (Set.singleton i))
+      (foldl (\m c -> Map.adjust (Set.delete c) (graphOf c) m) (gaps store) complete)
+  , lowest = Map.insertWith min graph (eventRank event) (lowest store)
+  , byteCount = byteCount store + if member i store then 0 else BS.length bytes
   }
   where
     graph = eventGraph event
     refs = Map.findWithDefault Set.empty graph (referenced store)
+    absent = filter (not . (`member` store)) (eventParents event)
+    -- The events for which this was the last missing parent.
+    complete = [ c | c <- Set.toList (Map.findWithDefault Set.empty i (waiting store))
+                   , all (\p -> p == i || member p store) (maybe [] eventParents (lookupEvent c store)) ]
+    graphOf c = maybe graph eventGraph (lookupEvent c store)
     kept = filter (`notElem` eventParents event) (headsOf graph store)
     heads' = if Set.member i refs then kept else kept ++ [i]
 
@@ -121,6 +144,12 @@ eventBytes i = fmap storedBytes . Map.lookup i . events
 storedIds :: EventStore -> Set EventId
 storedIds = Map.keysSet . events
 
+storedCount :: EventStore -> Int
+storedCount = Map.size . events
+
+storedByteCount :: EventStore -> Int
+storedByteCount = byteCount
+
 storeGraphs :: EventStore -> [GraphId]
 storeGraphs = Map.keys . graphs
 
@@ -133,6 +162,7 @@ allHeads = Map.toList . heads
 countIn :: GraphId -> EventStore -> Int
 countIn g = length . idsIn g
 
+-- | The events of a graph, last added first.
 idsIn :: GraphId -> EventStore -> [EventId]
 idsIn g = Map.findWithDefault [] g . graphs
 
@@ -141,11 +171,15 @@ eventsIn g store = [(i, storedEvent (events store Map.! i)) | i <- idsIn g store
 
 missing :: GraphId -> EventStore -> Set EventId
 missing g store =
-  Set.fromList [p | (_, e) <- eventsIn g store, p <- eventParents e, not (member p store)]
+  Set.fromList [p | (_, e) <- frontier g store, p <- eventParents e, not (member p store)]
 
 -- | Where our history stops, or has a gap.
 frontier :: GraphId -> EventStore -> [(EventId, Event)]
-frontier g store = [(i, e) | (i, e) <- eventsIn g store, not (all (`member` store) (eventParents e))]
+frontier g store =
+  [(i, e) | i <- Set.toList (Map.findWithDefault Set.empty g (gaps store)), Just e <- [lookupEvent i store]]
+
+lowestRank :: GraphId -> EventStore -> Maybe Word64
+lowestRank g = Map.lookup g . lowest
 
 -- | Up to this many, newest (highest rank) first.
 ancestors :: [EventId] -> Int -> EventStore -> [EventId]
