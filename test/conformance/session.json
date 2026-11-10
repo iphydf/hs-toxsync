@@ -399,7 +399,8 @@
           "replies": [
             {
               "history": { "before": ["@newer"], "graph": "$chat", "limit": 50 }
-            }
+            },
+            { "want": ["@newer"] }
           ]
         }
       ]
@@ -511,7 +512,7 @@
       ],
       "home": "%alice",
       "home_store": ["root", "kept", "merge"],
-      "name": "a parent history doesn't bring is asked for",
+      "name": "a missing parent of an event that has others is asked for by ID, once",
       "steps": [
         {
           "receive": { "hello": { "features": 1, "version": 1 } },
@@ -519,20 +520,102 @@
         },
         {
           "receive": { "events": ["#root", "#kept", "#merge"] },
+          "replies": [{ "want": ["@lost"] }, { "want": ["@merge"] }]
+        },
+        { "receive": { "events": ["#merge"] }, "replies": [] }
+      ]
+    },
+    {
+      "device": "%device",
+      "events": [{ "chain": "c", "count": 6 }],
+      "home": "%alice",
+      "home_store": ["c"],
+      "name": "more is asked only when an answer has ended",
+      "steps": [
+        {
+          "receive": { "hello": { "features": 1, "version": 1 } },
+          "replies": [{ "summary": [] }]
+        },
+        {
+          "receive": { "events": ["#c5"] },
           "replies": [
             {
               "history": {
-                "before": ["@merge"],
+                "before": ["@c5"],
                 "graph": "$account",
                 "limit": 500
               }
+            },
+            { "want": ["@c5"] }
+          ]
+        },
+        { "receive": { "events": ["#c4", "#c3"] }, "replies": [] },
+        {
+          "receive": { "events": ["#c5"] },
+          "replies": [
+            {
+              "history": {
+                "before": ["@c3"],
+                "graph": "$account",
+                "limit": 500
+              }
+            },
+            { "want": ["@c3"] }
+          ]
+        }
+      ]
+    },
+    {
+      "device": "%device",
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc42001010101010101010101010101010101010101010101010101010101010101019000009246929201c42002020202020202020202020202020202020202020202020202020202020202029200a4676f6e65",
+          "content": {
+            "fact": {
+              "subject": { "friend": "%bob" },
+              "value": { "name": "gone" }
             }
+          },
+          "label": "gone"
+        },
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420010101010101010101010101010101010101010101010101010101010101010191c4204aa1800143ddc0daea9f80c79d5b60e933ff35b42a00863c03239f7d5468746501009246929201c42002020202020202020202020202020202020202020202020202020202020202029200a66f727068616e",
+          "content": {
+            "fact": {
+              "subject": { "friend": "%bob" },
+              "value": { "name": "orphan" }
+            }
+          },
+          "label": "orphan",
+          "parents": ["@gone"]
+        }
+      ],
+      "home": "%alice",
+      "home_store": ["orphan"],
+      "name": "a parent that history doesn't bring is asked for by ID, once",
+      "steps": [
+        {
+          "receive": { "hello": { "features": 1, "version": 1 } },
+          "replies": [{ "summary": [] }]
+        },
+        {
+          "receive": { "events": ["#orphan"] },
+          "replies": [
+            {
+              "history": {
+                "before": ["@orphan"],
+                "graph": "$account",
+                "limit": 500
+              }
+            },
+            { "want": ["@orphan"] }
           ]
         },
         {
-          "receive": { "events": ["#kept", "#root"] },
-          "replies": [{ "want": ["@lost"] }]
-        }
+          "receive": { "events": ["#orphan"] },
+          "replies": [{ "want": ["@orphan"] }, { "want": ["@gone"] }]
+        },
+        { "receive": { "events": ["#orphan"] }, "replies": [] }
       ]
     },
     {
@@ -710,6 +793,81 @@
           "replies": [{ "summary": [] }]
         },
         { "receive": { "events": ["#hi"] }, "replies": [] }
+      ]
+    },
+    {
+      "device": "%device",
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc42001010101010101010101010101010101010101010101010101010101010101019000009246929201c42002020202020202020202020202020202020202020202020202020202020202029200a2426f",
+          "content": {
+            "fact": {
+              "subject": { "friend": "%bob" },
+              "value": { "name": "Bo" }
+            }
+          },
+          "label": "bo"
+        },
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420010101010101010101010101010101010101010101010101010101010101010191c42033ef39618f2d4189217899aa255b176b58ea984ce1816ae4fe74504e5575021f01009246929201c42002020202020202020202020202020202020202020202020202020202020202029200a3426f62",
+          "content": {
+            "fact": {
+              "subject": { "friend": "%bob" },
+              "value": { "name": "Bob" }
+            }
+          },
+          "label": "bob",
+          "parents": ["@bo"]
+        }
+      ],
+      "home": "%alice",
+      "home_store": ["bo", "bob"],
+      "name": "asks again for what it lacks when a session starts",
+      "steps": [
+        {
+          "receive": { "hello": { "features": 1, "version": 1 } },
+          "replies": [{ "summary": [] }]
+        },
+        {
+          "receive": { "events": ["#bob"] },
+          "replies": [
+            {
+              "history": {
+                "before": ["@bob"],
+                "graph": "$account",
+                "limit": 500
+              }
+            },
+            { "want": ["@bob"] }
+          ]
+        },
+        { "offline": true },
+        {
+          "receive": { "hello": { "features": 1, "version": 1 } },
+          "replies": [
+            {
+              "history": {
+                "before": ["@bob"],
+                "graph": "$account",
+                "limit": 500
+              }
+            },
+            {
+              "summary": [
+                [
+                  "$account",
+                  "8302d48d40d82de3b1cd95d560be1172a4e4bdd3012bc4c091cc10e73485f792"
+                ]
+              ]
+            },
+            { "want": ["@bob"] }
+          ]
+        },
+        {
+          "converse": "session",
+          "home": [{ "count": 2, "graph": "$account" }],
+          "replica": [{ "count": 2, "graph": "$account" }]
+        }
       ]
     }
   ]

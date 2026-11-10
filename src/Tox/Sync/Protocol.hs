@@ -8,6 +8,9 @@ module Tox.Sync.Protocol
   , protocolVersion
   , accountSync
   , syncsAccounts
+  , refusals
+  , refuses
+  , homeHello
   , hello
   , headsDigest
   , encodeMessage
@@ -15,7 +18,7 @@ module Tox.Sync.Protocol
   ) where
 
 import qualified Crypto.Hash.SHA256      as SHA256
-import           Data.Bits               ((.&.))
+import           Data.Bits               ((.&.), (.|.))
 import qualified Data.ByteString         as BS
 import qualified Data.ByteString.Builder as B
 import           Data.List               (sort)
@@ -32,6 +35,12 @@ protocolVersion = 1
 -- features pass through.
 accountSync :: Word64
 accountSync = 1
+
+-- | Feature bit in the 'Hello' of a home. The home takes events from devices
+-- that it can't carry out, and answers them with 'Refused'. Older homes drop
+-- such events, and the later events of the device with them.
+refusals :: Word64
+refusals = 2
 
 -- | Same on 2 devices exactly when they have the same heads.
 newtype HeadsDigest = HeadsDigest BS.ByteString
@@ -69,8 +78,15 @@ data SessionMessage
 syncsAccounts :: Word64 -> Bool
 syncsAccounts features = features .&. accountSync /= 0
 
+refuses :: Word64 -> Bool
+refuses features = features .&. refusals /= 0
+
 hello :: SessionMessage
 hello = Hello protocolVersion accountSync
+
+-- | A home's 'Hello'.
+homeHello :: SessionMessage
+homeHello = Hello protocolVersion (accountSync .|. refusals)
 
 ids :: [EventId] -> B.Builder
 ids = MP.array . map (\(EventId i) -> MP.bin i)

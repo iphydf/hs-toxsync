@@ -1,17 +1,22 @@
 {-# LANGUAGE StrictData #-}
--- | Copy of an account on a device whose home runs it on Tox.
+-- | A copy of an account on a device whose home runs it on Tox.
 module Tox.Sync.Replica
   ( Replica (..)
   , newReplica
+  , restoredReplica
   , historyPage
   , offline
   , author
   , received
+  , older
   ) where
 
 import qualified Data.ByteString   as BS
 import           Data.Int          (Int64)
-import           Data.List         (nub)
+import           Data.List         (nub, partition, sortOn)
+import           Data.Map.Strict   (Map)
+import qualified Data.Map.Strict   as Map
+import           Data.Ord          (Down (..))
 import           Data.Set          (Set)
 import qualified Data.Set          as Set
 import           Data.Word         (Word64)
@@ -21,6 +26,7 @@ import           Tox.Sync.Fact
 import           Tox.Sync.Id
 import           Tox.Sync.Protocol
 import           Tox.Sync.Session
+import qualified Tox.Sync.Index    as Index
 import           Tox.Sync.Store
 
 -- | We start conversations from their latest events, and ask for older ones
@@ -29,76 +35,146 @@ historyPage :: Word64
 historyPage = 50
 
 data Replica = Replica
-  { replicaDevice  :: PublicKey
-  , replicaAccount :: GraphId
-  , replicaStore   :: EventStore
-  , replicaSession :: Bool
-  , replicaPaged   :: Set GraphId
+  { replicaDevice   :: PublicKey
+  , replicaAccount  :: GraphId
+  , replicaKept     :: Maybe EventStore
+    -- ^ All events, but only in a replica made from a store, which tests do.
+    -- Apps keep the events in storage and read them from there.
+  , replicaIndex    :: Index.Index
+  , replicaSession  :: Bool
+  , replicaFeatures :: Word64
+    -- ^ The features of the last 'Hello' from the home, or 0 before one came.
+  , replicaPaged    :: Set GraphId
     -- ^ Conversations we asked for the latest page of in this session.
-  , replicaLive    :: Facts
+  , replicaAsking   :: Map GraphId EventId
+    -- ^ The graphs that the home is still answering us about, and the event
+    -- that ends each answer.
+  , replicaBelow    :: Set EventId
+    -- ^ Events we asked the ancestors of in this session.
+  , replicaWanted   :: Set EventId
+    -- ^ The parents we asked for by ID in this session.
+  , replicaLive     :: Facts
   }
 
--- | By our key and the home's.
+-- | Takes our key and the home's.
 newReplica :: PublicKey -> PublicKey -> EventStore -> Replica
-newReplica device home store = Replica device (accountGraph home) store False Set.empty noFacts
+newReplica device home store = Replica device (accountGraph home) (Just store) (indexOf store) False 0 Set.empty Map.empty Set.empty Set.empty noFacts
+
+-- | Make a replica from our key, the key of the home and the index of the
+-- events in storage.
+restoredReplica :: PublicKey -> PublicKey -> Index.Index -> Replica
+restoredReplica device home index = Replica device (accountGraph home) Nothing index False 0 Set.empty Map.empty Set.empty Set.empty noFacts
+
+-- | The index of a store's events.
+indexOf :: EventStore -> Index.Index
+indexOf store = Index.restored
+  [ (i, eventGraph e, eventRank e, eventParents e, maybe 0 BS.length (eventBytes i store))
+  | g <- storeGraphs store, (i, e) <- byRank g store ]
 
 offline :: Replica -> Replica
-offline r = r { replicaSession = False, replicaPaged = Set.empty }
+offline r = (forgetful r) { replicaSession = False }
 
--- | New event by us, and what to send the home for it. Nothing outside a
+-- | Forget what we asked the home. A new session starts with this.
+forgetful :: Replica -> Replica
+forgetful r = r { replicaPaged = Set.empty, replicaAsking = Map.empty, replicaBelow = Set.empty, replicaWanted = Set.empty }
+
+-- | A new event by us, and what to send the home for it. Nothing outside a
 -- session (the next one's summaries catch up).
 author :: GraphId -> Int64 -> Content -> Replica -> (EventId, BS.ByteString, [SessionMessage], Replica)
-author g time c r = (i, bytes, [Events [bytes] | replicaSession r], r { replicaStore = store })
-  where (i, bytes, store) = create g (replicaDevice r) time c (replicaStore r)
+author g time c r = (i, bytes, [Events [bytes] | replicaSession r], r { replicaKept = kept, replicaIndex = index })
+  where
+    (i, bytes, index) = Index.create g (replicaDevice r) time c (replicaIndex r)
+    kept = (\store -> either (const store) snd (insert bytes store)) <$> replicaKept r
 
 received :: SessionMessage -> Replica -> ([SessionMessage], Replica)
 received message r = case message of
-  Hello _ features ->
-    let session = syncsAccounts features
-    in ([summary (replicaStore r) | session], r { replicaSession = session, replicaPaged = Set.empty })
+  Hello _ features
+    | syncsAccounts features ->
+        -- Ask again about the gaps from before, for example after we
+        -- stopped in the middle of catching up. We may hold the home's heads
+        -- already, and then nothing else in the session would make us ask.
+        let (asked, r') = foldl gapIn ([], (forgetful r) { replicaSession = True, replicaFeatures = features }) (Index.graphs (replicaIndex r))
+            gapIn (acc, s) g = let (out, s') = forGraph g False s in (acc ++ out, s')
+        in (summaryOf (Index.allHeads (replicaIndex r)) : asked, r')
+    | otherwise -> ([], (forgetful r) { replicaSession = False, replicaFeatures = features })
   _ | not (replicaSession r) -> ([], r)
   Events events -> addEvents events r
   Facts facts everything ->
     ([], r { replicaLive = updateFacts facts (if everything then noFacts else replicaLive r) })
-  _ -> (answer (replicaStore r) message, r)
+  _ | Just _ <- reading message -> (maybe [] (`answer` message) (replicaKept r), r)
+    | otherwise -> (headsAnswer (Index.allHeads (replicaIndex r)) (`Index.member` replicaIndex r) message, r)
+
+-- | Asks for the page before the oldest events we have of a conversation.
+-- Its answer comes as 'Events'. Nothing outside a session, once we have it
+-- all, or while the home is still answering us about the conversation. Also
+-- nothing if the last page we asked for brought no older events.
+older :: GraphId -> Replica -> ([SessionMessage], Replica)
+older g r
+  | replicaSession r && Map.notMember g (replicaAsking r) && any (`Set.notMember` replicaBelow r) ids = history g ids historyPage r
+  | otherwise = ([], r)
+  where ids = map fst (Index.frontier g (replicaIndex r))
+
+-- | Ask for the ancestors of these events.
+history :: GraphId -> [EventId] -> Word64 -> Replica -> ([SessionMessage], Replica)
+history g ids limit r = asking g ids [History g ids limit] r { replicaBelow = Set.union (Set.fromList ids) (replicaBelow r) }
+
+-- | Ask the home about these events of a graph. The home answers in the
+-- order we ask. So we ask for the newest of the events last, which we have:
+-- when it comes, the answers before it are complete. Until then we ask
+-- nothing else about the graph, because an answer may still bring it.
+asking :: GraphId -> [EventId] -> [SessionMessage] -> Replica -> ([SessionMessage], Replica)
+asking g ids messages r = case sortOn Down [(rank, i) | i <- ids, Just rank <- [Index.rankOf i (replicaIndex r)]] of
+  []           -> ([], r)
+  (_, end) : _ -> (messages ++ [Want [end]], r { replicaAsking = Map.insert g end (replicaAsking r) })
 
 addEvents :: [BS.ByteString] -> Replica -> ([SessionMessage], Replica)
 addEvents events r0 = (concat replies, r2)
   where
     -- Graphs of what came, also for events we had already.
-    (came, grew, store) = foldl take' ([], Set.empty, replicaStore r0) events
-    take' (gs, grown, s) bytes = case lookupEvent (eventIdOf bytes) s of
-      Just held -> (eventGraph held : gs, grown, s)
-      Nothing -> case insert bytes s of
-        Right (i, s') | Just e <- lookupEvent i s' -> (eventGraph e : gs, Set.insert (eventGraph e) grown, s')
-        _ -> (gs, grown, s)
-    r1 = r0 { replicaStore = store }
+    (came, grew, index) = foldl take' ([], Set.empty, replicaIndex r0) events
+    take' (gs, grown, x) bytes = case Index.graphOf (eventIdOf bytes) x of
+      Just held -> (held : gs, grown, x)
+      Nothing -> case Index.insert bytes x of
+        Right (_, Just e, x') -> (eventGraph e : gs, Set.insert (eventGraph e) grown, x')
+        _ -> (gs, grown, x)
+    kept = (\store -> foldl (\s bytes -> either (const s) snd (insert bytes s)) store events) <$> replicaKept r0
+    ended = Set.fromList (map eventIdOf events)
+    r1 = r0 { replicaKept = kept, replicaIndex = index, replicaAsking = Map.filter (`Set.notMember` ended) (replicaAsking r0) }
     (replies, r2) = foldl step ([], r1) (nub came)
     step (acc, r) g = let (out, r') = forGraph g (Set.member g grew) r in (acc ++ [out], r')
 
+-- | Get the next requests for a graph that events came for.
+--
+-- An event with none of its parents starts a 'History', once. The home
+-- walks back from the parents, and we have none of them. From an event with
+-- some of its parents it would walk through the ones we have again. So we
+-- ask for the missing parents of those by ID first, once, and for the
+-- parents that a 'History' didn't bring.
 forGraph :: GraphId -> Bool -> Replica -> ([SessionMessage], Replica)
-forGraph g grown r = case gap g r of
-  Just ids
-    | grown -> ([History g ids maxHistory], r)
-    -- History brought nothing new, so the missing parents are further back
-    -- than it goes.
-    | otherwise -> (want (Set.toAscList (Set.fromList
-        [p | i <- ids, Just e <- [lookupEvent i store], p <- eventParents e, not (member p store)])), r)
-  Nothing
-    | grown && g /= replicaAccount r && not (Set.member g (replicaPaged r)) ->
-        ([History g (headsOf g store) historyPage], r { replicaPaged = Set.insert g (replicaPaged r) })
-    | otherwise -> ([], r)
-  where store = replicaStore r
+forGraph g grown r
+  | Map.member g (replicaAsking r) = ([], r)
+  | otherwise = case gap g r of
+      Just ids
+        | null parents -> history g new maxHistory r
+        | otherwise -> asking g byId (want parents) r { replicaWanted = Set.union (Set.fromList parents) (replicaWanted r) }
+        where
+          lacks i = Index.lacking i index
+          (new, rest) = partition (\i -> Index.bare i index && Set.notMember i (replicaBelow r)) ids
+          byId = filter (any (`Set.notMember` replicaWanted r) . lacks) rest
+          parents = Set.toAscList (Set.fromList (filter (`Set.notMember` replicaWanted r) (concatMap lacks byId)))
+      Nothing
+        | grown && g /= replicaAccount r && not (Set.member g (replicaPaged r)) ->
+            history g (Index.headsOf g index) historyPage r { replicaPaged = Set.insert g (replicaPaged r) }
+        | otherwise -> ([], r)
+  where index = replicaIndex r
 
 -- | Events whose ancestors we ask for while a graph has a gap: all of the
 -- account's, and in conversations those above the oldest event we have.
 gap :: GraphId -> Replica -> Maybe [EventId]
 gap g r = if null ids then Nothing else Just ids
   where
-    store = replicaStore r
+    index = replicaIndex r
     oldest
       | g == replicaAccount r = Nothing
-      | otherwise = case map (eventRank . snd) (byRank g store) of
-          []    -> Nothing
-          ranks -> Just (minimum ranks)
-    ids = [i | (i, e) <- frontier g store, maybe True (eventRank e >) oldest]
+      | otherwise = Index.lowestRank g index
+    ids = [i | (i, rank) <- Index.frontier g index, maybe True (rank >) oldest]

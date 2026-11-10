@@ -80,3 +80,80 @@ yield the same state.
   `"session"` (`Hello` and the home's `Summary`) or given messages. The home
   answers from its store (including `History`), and `"role": "home"` answers
   are only the home's to give.
+- `view.json`: chats as clients show them (see Views below).
+- `view_random.json`: random chats as clients show them (see Views below).
+- `home.json`: homes taking events from devices (see Homes below).
+- `device.json`: devices answering events from their home (see Devices below).
+
+## Views
+
+The library has no view of a chat. Each client runs the view cases with its
+own model, so we write the `view` of a case by hand. Blessing fills in only the
+events' `bytes`.
+
+A client decodes the `bytes` and shows the chat `chat` (`{"friend": key}` or
+`{"group": id}`) of the account `keys.me`. The view lists the messages and
+files of that chat in display order, without notices. A reason the home gave
+for refusing an event counts only where the chat shows it. Each entry has:
+
+- `kind`: `"text"` or `"file"`.
+- `text`: the message, or the name of the file.
+- `mine`: whether we wrote it.
+- `state`: for our own, `"pending"` until the home sends it, then `"sent"`,
+  and `"delivered"` when the friend has it, or `"failed"` when the home refused
+  it or couldn't send it. For others, `"received"`.
+- `reason`: on a failed entry, the reason the home gives.
+
+`view_random.json` has random chats instead, with histories that a home and
+its devices write. The home writes nothing, `Refused`, `Sent`, or `Sent` and
+then `Delivered` about a message from us, and nothing, `Refused` or one
+`FileEnded` about a file from us. A seeded generator in
+`tests/conformance_test.rs` makes the cases. The views come from `model_view`
+in the same file, as we would write them by hand. The `story` of a case tells
+its history in words. Blessing writes the whole file again.
+
+The blobs in `held` are on the device already, like the blob of a file that
+the device sent. A runner stores them for the client before the events.
+
+Runners: `apps/toxxi/tests/view_conformance_test.rs` in toxxi,
+`Tox.Client.LinkedSpec` in hs-tox, `ViewConformanceTest` in kTox and
+`test/models/view_conformance_test.dart` in bTox.
+
+## Homes
+
+Each home runs the home cases with its own model. As for the view cases,
+blessing fills in only the events' `bytes`. The account of the home is
+`keys.me` and its device is `keys.device`. Its Tox is in the chats that `home`
+lists. The home takes the event of a case from the device in session, and the
+`outcome` is one of:
+
+- `"sends"`: it sends the message to the chat.
+- `"fetches"`: it asks the device for the blob of the file, to send it on.
+- `"refused"`: it writes a `Refused` for the event, giving a reason.
+- `"dropped"`: none of these, as for an event the device may not write.
+
+The groups in `home.away` are in the Tox of the home too, but not connected
+now, as after a restart. The groups in `home.gone` were in it, but Tox lost
+them, as after a kick. A case with `away` gives the home its event while the
+home is out of that group, and `"waits"` there means that none of the outcomes
+happens yet. The home then restarts and gets back into the group, joining it
+again if Tox lost it, and `outcome` is what it does then.
+
+An outcome that depends on what a home can do is a choice:
+`{"with_group_files": …, "without": …}` for whether the home shares files in
+groups.
+
+Runners: `apps/toxxi/tests/home_conformance_test.rs` in toxxi,
+`Tox.Client.HomeSpec` in hs-tox and `HomeConformanceTest` in kTox.
+
+## Devices
+
+Each device with an auto-accept size runs the device cases with its own model.
+As for the home cases, blessing fills in only the events' `bytes`. The account
+is `keys.me`, the device is `keys.device`, and its auto-accept size is
+`auto_accept`. The device gets the events of a case from its home in session.
+`accepts` lists the files it then accepts by itself, with `FileAnswered`, and
+it accepts no others.
+
+Runners: `Tox.Client.LinkedSpec` in hs-tox, `LinkedConformanceTest` in kTox
+and `test/sync/device_conformance_test.dart` in bTox.
