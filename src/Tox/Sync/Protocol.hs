@@ -65,8 +65,7 @@ accountSync :: Features
 accountSync = Features 1
 
 -- | Feature bit in the 'Hello' of a home. The home takes events from devices
--- that it can't carry out, and answers them with 'Refused'. Older homes drop
--- such events, and the later events of the device with them.
+-- that it can't carry out, and answers them with 'Refused'.
 refusals :: Features
 refusals = Features 2
 

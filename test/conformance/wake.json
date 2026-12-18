@@ -1,0 +1,92 @@
+{
+  "defaults": { "author": "%alice", "graph": "$account", "time": 0 },
+  "graphs": { "chat": { "friend": ["%alice", "%bob"] } },
+  "keys": {
+    "alice": "0101010101010101010101010101010101010101010101010101010101010101",
+    "bob": "0202020202020202020202020202020202020202020202020202020202020202",
+    "laptop": "0404040404040404040404040404040404040404040404040404040404040404",
+    "phone": "0303030303030303030303030303030303030303030303030303030303030303"
+  },
+  "wakes": [
+    {
+      "events": [{ "chain": "c", "count": 4, "graph": "$chat" }],
+      "name": "a device that confirms in time gets no push",
+      "steps": [
+        { "sent": { "at": 0, "device": "%phone", "event": "@c1" } },
+        { "heads": { "device": "%phone", "heads": ["@c1"] } },
+        { "due": 10000, "next": null, "wakes": [] }
+      ],
+      "store": ["c"]
+    },
+    {
+      "events": [{ "chain": "c", "count": 4, "graph": "$chat" }],
+      "name": "a late device gets the newest event past its deadline",
+      "steps": [
+        { "sent": { "at": 0, "device": "%phone", "event": "@c1" } },
+        { "sent": { "at": 3000, "device": "%phone", "event": "@c2" } },
+        { "sent": { "at": 9000, "device": "%phone", "event": "@c3" } },
+        { "due": 9999, "next": 10000, "wakes": [] },
+        {
+          "due": 12000,
+          "next": 13000,
+          "wakes": [{ "device": "%phone", "event": "@c1" }]
+        },
+        {
+          "due": 20000,
+          "next": null,
+          "wakes": [{ "device": "%phone", "event": "@c3" }]
+        }
+      ],
+      "store": ["c"]
+    },
+    {
+      "events": [{ "chain": "c", "count": 4, "graph": "$chat" }],
+      "name": "heads confirm the events they build on",
+      "steps": [
+        { "sent": { "at": 0, "device": "%phone", "event": "@c1" } },
+        { "sent": { "at": 0, "device": "%phone", "event": "@c2" } },
+        { "heads": { "device": "%phone", "heads": ["@c3"] } },
+        { "due": 10000, "next": null, "wakes": [] }
+      ],
+      "store": ["c"]
+    },
+    {
+      "events": [
+        { "chain": "c", "count": 4, "graph": "$chat" },
+        {
+          "bytes": "920396c42073119215f9ead5897516ded9094c34ba48e456c34d4f3401ec89da7e852e4606c420010101010101010101010101010101010101010101010101010101010101010191c4209df4fd9fbc920bc2282eb7717ae8ad6d2c0d8a140089b1400e93202428f6ef6201009204a473696465",
+          "content": { "notice": { "text": "side" } },
+          "graph": "$chat",
+          "label": "side",
+          "parents": ["@c0"]
+        }
+      ],
+      "name": "heads on another branch confirm nothing",
+      "steps": [
+        { "sent": { "at": 0, "device": "%phone", "event": "@c2" } },
+        { "heads": { "device": "%phone", "heads": ["@side"] } },
+        {
+          "due": 10000,
+          "next": null,
+          "wakes": [{ "device": "%phone", "event": "@c2" }]
+        }
+      ],
+      "store": ["c", "side"]
+    },
+    {
+      "events": [{ "chain": "c", "count": 4, "graph": "$chat" }],
+      "name": "each device confirms for itself",
+      "steps": [
+        { "sent": { "at": 0, "device": "%phone", "event": "@c1" } },
+        { "sent": { "at": 0, "device": "%laptop", "event": "@c1" } },
+        { "heads": { "device": "%phone", "heads": ["@c1"] } },
+        {
+          "due": 10000,
+          "next": null,
+          "wakes": [{ "device": "%laptop", "event": "@c1" }]
+        }
+      ],
+      "store": ["c"]
+    }
+  ]
+}

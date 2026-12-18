@@ -22,6 +22,7 @@ module Tox.Sync.Store
   , frontier
   , lowestRank
   , ancestors
+  , reaches
   , byRank
   , displayOrder
   ) where
@@ -201,6 +202,19 @@ ancestors start limit store = go initial seen0 []
             let parents = maybe [] eventParents (lookupEvent i store)
                 (queue', seen') = foldl push (rest, seen) parents
             in go queue' seen' (i : found)
+
+-- | Check if an event is one of some heads or an ancestor of one.
+reaches :: [EventId] -> EventId -> EventStore -> Bool
+reaches tips event store = maybe False (\e -> go (eventRank e) Set.empty tips) (lookupEvent event store)
+  where
+    go _ _ [] = False
+    go rank seen (i : todo)
+      | i == event = True
+      -- Parents have lower ranks than children. We stop below the rank of the
+      -- event.
+      | Just e <- lookupEvent i store, eventRank e > rank, Set.notMember i seen =
+          go rank (Set.insert i seen) (eventParents e ++ todo)
+      | otherwise = go rank seen todo
 
 -- | Get the events by rank, then ID (the order that last-writer-wins applies
 -- them in).

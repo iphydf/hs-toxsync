@@ -14,6 +14,7 @@ module Tox.Sync.Event
   , eventVersion
   , contentTag
   , refersTo
+  , wakes
   , encodeEvent
   , decodeEvent
   ) where
@@ -130,6 +131,12 @@ data Content
   | ChatJoined EventId (Maybe ChatId)
     -- ^ Result of a 'NewChat' or 'JoinChat': the chat, or 'Nothing' if Tox
     -- refused.
+  | PushEndpoint PublicKey Text BS.ByteString BS.ByteString
+    -- ^ Where the home wakes a device: a Web Push URL, with the P-256 key and
+    -- auth secret to encrypt for. An empty URL takes it back.
+  | DeviceInfo PublicKey Text Text Text
+    -- ^ Describes a device: the client, the host (device name of a phone, host
+    -- name of a computer) and the operating system.
   | UnknownContent Unrecognised
     -- ^ Content from a newer version, or with a value we don't know. We store
     -- such content and pass it on, but don't understand it.
@@ -137,7 +144,7 @@ data Content
 
 instance HasCodec Content where
   codec = genericCodecWith defaultSumOptions
-    { sumTags = Just ([0 .. 18] <> [64 .. 82])
+    { sumTags = Just ([0 .. 18] <> [64 .. 84])
     , sumLenience = UnknownTags
     }
 
@@ -181,7 +188,21 @@ contentTag = \case
   JoinChat {}       -> 80
   InviteToChat {}   -> 81
   ChatJoined {}     -> 82
+  PushEndpoint {}   -> 83
+  DeviceInfo {}     -> 84
   UnknownContent (Unrecognised t _) -> t
+
+-- | Check if the home wakes the account's devices for this: something arrived
+-- that a person wants to hear about.
+wakes :: Content -> Bool
+wakes = \case
+  Received {}            -> True
+  ReceivedPrivately {}   -> True
+  FriendRequest {}       -> True
+  ChatInvite {}          -> True
+  File _ _ _ _ incoming _ -> incoming
+  CallStarted _ incoming _ -> incoming
+  _                      -> False
 
 -- | Get the event a mark is about. Marks say that a message was sent or
 -- delivered, or that a file or call ended.

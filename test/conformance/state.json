@@ -249,6 +249,7 @@
       "name": "the last writer wins",
       "state": {
         "chats_joined": [],
+        "device_infos": [],
         "devices": [],
         "facts": [
           [{ "chat": "&chat" }, { "joined": false }],
@@ -268,6 +269,7 @@
             "into_bot": "%device"
           }
         ],
+        "push_endpoints": [],
         "read": [{ "event": "@renamed", "graph": "$group", "rank": 6 }],
         "relay_bots": [{ "bot": "%bob", "chat": "&other" }],
         "settings": [
@@ -321,11 +323,13 @@
       "name": "of concurrent settings, the higher event ID wins",
       "state": {
         "chats_joined": [],
+        "device_infos": [],
         "devices": [],
         "facts": [],
         "friends": [],
         "invites": [],
         "merges": [],
+        "push_endpoints": [],
         "read": [],
         "relay_bots": [],
         "settings": [
@@ -368,11 +372,13 @@
       "name": "a setting and a clearing at once",
       "state": {
         "chats_joined": [],
+        "device_infos": [],
         "devices": [],
         "facts": [],
         "friends": [],
         "invites": [],
         "merges": [],
+        "push_endpoints": [],
         "read": [],
         "relay_bots": [],
         "settings": [
@@ -434,11 +440,13 @@
       "name": "concurrent friends and reads",
       "state": {
         "chats_joined": [],
+        "device_infos": [],
         "devices": [],
         "facts": [],
         "friends": [{ "pk": "%bob", "request": null, "wanted": true }],
         "invites": [],
         "merges": [],
+        "push_endpoints": [],
         "read": [{ "event": "@a", "graph": "$group", "rank": 3 }],
         "relay_bots": [],
         "settings": []
@@ -615,6 +623,7 @@
       "name": "invites follow their last answer",
       "state": {
         "chats_joined": [],
+        "device_infos": [],
         "devices": [],
         "facts": [],
         "friends": [],
@@ -666,6 +675,7 @@
           }
         ],
         "merges": [],
+        "push_endpoints": [],
         "read": [],
         "relay_bots": [],
         "settings": []
@@ -713,6 +723,7 @@
       "name": "avatars are kept, the last one wins",
       "state": {
         "chats_joined": [],
+        "device_infos": [],
         "devices": [],
         "facts": [
           [
@@ -726,6 +737,7 @@
         "friends": [],
         "invites": [],
         "merges": [],
+        "push_endpoints": [],
         "read": [],
         "relay_bots": [],
         "settings": []
@@ -794,11 +806,218 @@
           { "chat": null, "intent": "@join" },
           { "chat": "&chat", "intent": "@found" }
         ],
+        "device_infos": [],
         "devices": [{ "name": "Old phone", "pk": "%bob" }],
         "facts": [],
         "friends": [],
         "invites": [],
         "merges": [],
+        "push_endpoints": [],
+        "read": [],
+        "relay_bots": [],
+        "settings": []
+      }
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924d92c4200202020202020202020202020202020202020202020202020202020202020202a550686f6e65",
+          "content": { "device": { "name": "Phone", "pk": "%bob" } },
+          "label": "phone"
+        },
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420010101010101010101010101010101010101010101010101010101010101010191c4202aa9aa126112037c862c21eda87c983c8ea3e78ca3d6433281d02905fb0a1fd90100924d92c4200707070707070707070707070707070707070707070707070707070707070707a64c6170746f70",
+          "content": { "device": { "name": "Laptop", "pk": "%carol" } },
+          "label": "laptop",
+          "parents": ["@phone"]
+        },
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420010101010101010101010101010101010101010101010101010101010101010191c420a6a0488d5c0a5c37ad0a50cfa8fdf08ba719ff8b4928ca5f00ac08cccc31ef8d0200924d92c4200808080808080808080808080808080808080808080808080808080808080808a65461626c6574",
+          "content": { "device": { "name": "Tablet", "pk": "%dave" } },
+          "label": "tablet",
+          "parents": ["@laptop"]
+        },
+        {
+          "author": "%bob",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420020202020202020202020202020202020202020202020202020202020202020291c42021045088adc5929c14317580efc7a43e9a77a3ce2d82a15cf10cee2215bafe740300925394c4200202020202020202020202020202020202020202020202020202020202020202bb68747470733a2f2f707573682e6578616d706c652f75702f6f6e65c4410411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111c41022222222222222222222222222222222",
+          "content": {
+            "push_endpoint": {
+              "auth": "22222222222222222222222222222222",
+              "device": "%bob",
+              "key": "0411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+              "url": "https://push.example/up/one"
+            }
+          },
+          "label": "phone_push",
+          "parents": ["@tablet"]
+        },
+        {
+          "author": "%carol",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420070707070707070707070707070707070707070707070707070707070707070791c4206bc93e8b29f992b93450edbe60207126723fdd04a71b5768c6e738694f413abb0400925394c4200707070707070707070707070707070707070707070707070707070707070707bb68747470733a2f2f707573682e6578616d706c652f75702f74776fc4410411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111c41022222222222222222222222222222222",
+          "content": {
+            "push_endpoint": {
+              "auth": "22222222222222222222222222222222",
+              "device": "%carol",
+              "key": "0411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+              "url": "https://push.example/up/two"
+            }
+          },
+          "label": "laptop_push",
+          "parents": ["@phone_push"]
+        },
+        {
+          "author": "%dave",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420080808080808080808080808080808080808080808080808080808080808080891c420630dedf6a94fa6e1180722f1fc6b5df10d1b6163a838c8729df48911c2e40f0a0500925394c4200808080808080808080808080808080808080808080808080808080808080808bd68747470733a2f2f707573682e6578616d706c652f75702f7468726565c4410411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111c41022222222222222222222222222222222",
+          "content": {
+            "push_endpoint": {
+              "auth": "22222222222222222222222222222222",
+              "device": "%dave",
+              "key": "0411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+              "url": "https://push.example/up/three"
+            }
+          },
+          "label": "tablet_push",
+          "parents": ["@laptop_push"]
+        },
+        {
+          "author": "%bob",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420020202020202020202020202020202020202020202020202020202020202020291c420bf9897c175b3addac7eb8a05c2b40da3780d7680f9d31cf154a53988cf658ddd0600925394c4200202020202020202020202020202020202020202020202020202020202020202bc68747470733a2f2f707573682e6578616d706c652f75702f666f7572c4410433333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333c41044444444444444444444444444444444",
+          "content": {
+            "push_endpoint": {
+              "auth": "44444444444444444444444444444444",
+              "device": "%bob",
+              "key": "0433333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+              "url": "https://push.example/up/four"
+            }
+          },
+          "label": "phone_again",
+          "parents": ["@tablet_push"]
+        },
+        {
+          "author": "%carol",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420070707070707070707070707070707070707070707070707070707070707070791c420f598194b3d2846b95ec80498161218cb4128b53fadfc6a18b1e48097f558f2500700925394c4200707070707070707070707070707070707070707070707070707070707070707a0c400c400",
+          "content": {
+            "push_endpoint": {
+              "auth": "",
+              "device": "%carol",
+              "key": "",
+              "url": ""
+            }
+          },
+          "label": "laptop_back",
+          "parents": ["@phone_again"]
+        },
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420010101010101010101010101010101010101010101010101010101010101010191c420736acb6240d8c7ae6650bdd70f23a866ef02a6cb4140b55d88fde258ce3e70380800924ec4200808080808080808080808080808080808080808080808080808080808080808",
+          "content": { "device_gone": { "pk": "%dave" } },
+          "label": "tablet_gone",
+          "parents": ["@laptop_back"]
+        }
+      ],
+      "name": "push endpoints: the last one wins, an empty one takes it back, and a gone device has none",
+      "state": {
+        "chats_joined": [],
+        "device_infos": [],
+        "devices": [
+          { "name": "Laptop", "pk": "%carol" },
+          { "name": "Phone", "pk": "%bob" }
+        ],
+        "facts": [],
+        "friends": [],
+        "invites": [],
+        "merges": [],
+        "push_endpoints": [
+          {
+            "auth": "44444444444444444444444444444444",
+            "device": "%bob",
+            "key": "0433333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333",
+            "url": "https://push.example/up/four"
+          }
+        ],
+        "read": [],
+        "relay_bots": [],
+        "settings": []
+      }
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924d92c4200202020202020202020202020202020202020202020202020202020202020202a550686f6e65",
+          "content": { "device": { "name": "Phone", "pk": "%bob" } },
+          "label": "phone"
+        },
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420010101010101010101010101010101010101010101010101010101010101010191c4202aa9aa126112037c862c21eda87c983c8ea3e78ca3d6433281d02905fb0a1fd90100924d92c4200707070707070707070707070707070707070707070707070707070707070707a64c6170746f70",
+          "content": { "device": { "name": "Laptop", "pk": "%carol" } },
+          "label": "laptop",
+          "parents": ["@phone"]
+        },
+        {
+          "author": "%bob",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420020202020202020202020202020202020202020202020202020202020202020291c420a6a0488d5c0a5c37ad0a50cfa8fdf08ba719ff8b4928ca5f00ac08cccc31ef8d0200925494c4200202020202020202020202020202020202020202020202020202020202020202a472546f78a7506978656c2039aa416e64726f6964203135",
+          "content": {
+            "device_info": {
+              "app": "rTox",
+              "device": "%bob",
+              "host": "Pixel 9",
+              "os": "Android 15"
+            }
+          },
+          "label": "phone_info",
+          "parents": ["@laptop"]
+        },
+        {
+          "author": "%carol",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420070707070707070707070707070707070707070707070707070707070707070791c42096a016f13d3651c0a13449c7bb0d4023f6c65c499f7faa095caf8bd2b88144110300925494c4200707070707070707070707070707070707070707070707070707070707070707a5746f787869a66c6170746f70a56c696e7578",
+          "content": {
+            "device_info": {
+              "app": "toxxi",
+              "device": "%carol",
+              "host": "laptop",
+              "os": "linux"
+            }
+          },
+          "label": "laptop_info",
+          "parents": ["@phone_info"]
+        },
+        {
+          "author": "%bob",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420020202020202020202020202020202020202020202020202020202020202020291c420a5bc8b45e09d7a639ce8ac2b78d28ccedc86636af7012f1a0ef378705307cbab0400925494c4200202020202020202020202020202020202020202020202020202020202020202a472546f78a7506978656c2039aa416e64726f6964203136",
+          "content": {
+            "device_info": {
+              "app": "rTox",
+              "device": "%bob",
+              "host": "Pixel 9",
+              "os": "Android 16"
+            }
+          },
+          "label": "phone_update",
+          "parents": ["@laptop_info"]
+        },
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420010101010101010101010101010101010101010101010101010101010101010191c420f5cacd070fb90315a7b8167db2d100d8bf9ad5fff1534f7ad6c0703045bb299c0500924ec4200707070707070707070707070707070707070707070707070707070707070707",
+          "content": { "device_gone": { "pk": "%carol" } },
+          "label": "laptop_gone",
+          "parents": ["@phone_update"]
+        }
+      ],
+      "name": "device infos: the last one wins, and a gone device has none",
+      "state": {
+        "chats_joined": [],
+        "device_infos": [
+          {
+            "app": "rTox",
+            "device": "%bob",
+            "host": "Pixel 9",
+            "os": "Android 16"
+          }
+        ],
+        "devices": [{ "name": "Phone", "pk": "%bob" }],
+        "facts": [],
+        "friends": [],
+        "invites": [],
+        "merges": [],
+        "push_endpoints": [],
         "read": [],
         "relay_bots": [],
         "settings": []

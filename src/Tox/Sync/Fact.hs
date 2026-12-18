@@ -108,6 +108,8 @@ data Value
   | SelfKey PublicKey
     -- ^ Our key in a group (each group has its own).
   | Avatar (Maybe BlobId)
+  | LastOnline Word64
+    -- ^ When a friend that is offline was last online, in ms since the epoch.
   | UnknownValue Unrecognised
     -- ^ From a newer version, or with an unknown Tox value.
   deriving (Eq, Show, Generic)
@@ -137,6 +139,7 @@ valueKind = \case
   CallRelay _       -> 17
   SelfKey _         -> 18
   Avatar _          -> 19
+  LastOnline _      -> 20
   UnknownValue (Unrecognised kind _) -> kind
 
 -- | Check if a fact changes rarely enough to be history, so we keep it as an
@@ -149,6 +152,7 @@ isKept s v = case (s, v) of
   (_, Present _)              -> False
   (_, CallValue _)            -> False
   (_, CallRelay _)            -> False
+  (_, LastOnline _)           -> False
   (FriendSubject _, Status _) -> False
   _                           -> True
 

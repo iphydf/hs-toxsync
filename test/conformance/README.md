@@ -43,8 +43,7 @@ value is expected:
 | `@label` | an event's ID    | the case's `events`                                                                                               |
 | `#label` | an event's bytes | the case's `events`                                                                                               |
 
-List `events` in dependency order so every event appears after any event it
-references:
+List `events` in topological order with dependencies before dependents:
 
 - Events override `defaults`. Unless given, `parents` is empty and `rank` is `0`
   (or `1` + the highest preceding parent rank).
@@ -71,7 +70,7 @@ same state.
   - encoding and decoding events and session messages, plus decoding
     older, newer, and malformed bytes
   - packets
-  - editing an unknown setting preserved from a newer version
+  - editing settings while preserving fields from newer versions
   - pairing links
 - `state.json`: account states and updated live facts.
 - `store.json`: accepted events, heads, history cutoffs, and display order.
@@ -130,8 +129,7 @@ lists. The home takes the event of a case from the device in session, and the
 - `"sends"`: send the message to the chat.
 - `"fetches"`: request the file blob from the device before sending.
 - `"refused"`: record a `Refused` event with a reason.
-- `"dropped"`: ignore the event (for example, when the device is not allowed to
-  write it).
+- `"dropped"`: ignore the event (e.g. unauthorized device).
 
 Groups in `home.away` belong to the home Tox instance but are temporarily
 disconnected (as after a restart). Groups in `home.gone` were removed from Tox
