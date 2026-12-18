@@ -11,9 +11,6 @@ module Tox.Sync.Protocol
   , protocolVersion
   , accountSync
   , syncsAccounts
-  , refusals
-  , refuses
-  , homeHello
   , hello
   , headsDigest
   , encodeMessage
@@ -64,12 +61,6 @@ has (Features feature) (Features features) = features .&. feature /= 0
 accountSync :: Features
 accountSync = Features 1
 
--- | Feature bit in the 'Hello' of a home. The home takes events from devices
--- that it can't carry out, and answers them with 'Refused'. Older homes drop
--- such events, and the later events of the device with them.
-refusals :: Features
-refusals = Features 2
-
 -- | Same on 2 devices exactly when they have the same heads.
 newtype HeadsDigest = HeadsDigest BS.ByteString
   deriving (Eq, Ord, Show)
@@ -115,15 +106,8 @@ instance HasCodec SessionMessage where
 syncsAccounts :: Features -> Bool
 syncsAccounts = has accountSync
 
-refuses :: Features -> Bool
-refuses = has refusals
-
 hello :: SessionMessage
 hello = Hello protocolVersion accountSync
-
--- | A home's 'Hello'.
-homeHello :: SessionMessage
-homeHello = Hello protocolVersion (accountSync <> refusals)
 
 encodeMessage :: SessionMessage -> BS.ByteString
 encodeMessage = encode

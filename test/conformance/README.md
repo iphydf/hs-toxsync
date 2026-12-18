@@ -43,14 +43,15 @@ value is expected:
 | `@label` | an event's ID    | the case's `events`                                                                                               |
 | `#label` | an event's bytes | the case's `events`                                                                                               |
 
-List `events` in dependency order so every event appears after any event it
-references:
+List `events` in topological order with dependencies before dependents:
 
 - Events override `defaults`. Unless given, `parents` is empty and `rank` is `0`
   (or `1` + the highest preceding parent rank).
 - `{"chain": "c", "count": n}` creates `n` notices (`c0` to `c{n-1}`), each
   parenting the next, starting after `after` if given. Notice `i` has text
-  `"i"` and time `i`. The chain name stands for all notices in the chain.
+  `"i"` and time `i`. The chain name stands for all notices in the chain. If
+  the chain or `defaults` has a `content`, all events in the chain have that
+  instead.
 - `{"raw": hex}` is raw bytes (not necessarily an event).
 
 ## Results
@@ -71,7 +72,7 @@ same state.
   - encoding and decoding events and session messages, plus decoding
     older, newer, and malformed bytes
   - packets
-  - editing an unknown setting preserved from a newer version
+  - editing settings while preserving fields from newer versions
   - pairing links
 - `state.json`: account states and updated live facts.
 - `store.json`: accepted events, heads, history cutoffs, and display order.
@@ -81,10 +82,54 @@ same state.
   `"session"` (`Hello` and the home `Summary`) or given messages. The home
   answers from local storage (including `History`); only the home produces
   `"role": "home"` replies.
+- `wake.json`: when homes push which events to devices (see Pushes below).
+- `preview.json`: previews in pushes (see Previews below).
 - `view.json`: chats as clients show them (see Views below).
 - `view_random.json`: random chats as clients show them (see Views below).
 - `home.json`: homes taking events from devices (see Homes below).
 - `device.json`: devices answering events from their home (see Devices below).
+
+## Pushes
+
+The library never reads the clock to decide about pushes. These cases have their
+own time in milliseconds. It moves to the next step, or to the next time that
+the library wants to be called. If several steps have the same time, we run them
+in the given order.
+
+All `devices` have an endpoint (`["%phone"]` unless given). Those `in_session`
+are in a session at the start. Each step has a time `at` and one action:
+
+| Action            | What happens                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| `recorded`        | The home stores an event. It can also be a chain with one event `every` few milliseconds. |
+| `heads`           | A device sends `Heads`.                                                                   |
+| `summary`         | A device sends the `Summary` of a store with these events.                                |
+| `session_started` | A device starts a session.                                                                |
+| `session_ended`   | The session of a device ends.                                                             |
+| `used`            | The user does something on a device or in the home (`%me`).                               |
+| `answered`        | The user answers or declines a call.                                                      |
+
+An event is from a friend if its graph has a `friend`. All other events are from
+groups. If a step is `muted`, the user muted the chat.
+
+`pushes` lists the pushes of the home with their times. We sort pushes at the
+same time by device key. Each push gets the next one of the `answers`. If there
+are no more answers, the push service accepts the push.
+
+| Answer                                | What happens                                                                        |
+| ------------------------------------- | ----------------------------------------------------------------------------------- |
+| `"accepted"`                          | The push service accepts the push.                                                  |
+| `"gone"`                              | The push service no longer knows the endpoint.                                      |
+| `"failed"`                            | The push service returns an error.                                                  |
+| `{"failed": n}`                       | The push service returns an error and wants us to wait for `n` milliseconds.        |
+| `"none"`                              | The push service never answers.                                                     |
+| `{"late": {"after": n, "answer": …}}` | The push service answers after `n` milliseconds. Steps at the same time come first. |
+
+## Previews
+
+A home wants to send the `preview` in a push. `bytes` is the record to encrypt,
+without the zeros at the end. The device can then show the preview in `shown`.
+It's shorter if the original one was too long.
 
 ## Views
 
@@ -130,8 +175,9 @@ lists. The home takes the event of a case from the device in session, and the
 - `"sends"`: send the message to the chat.
 - `"fetches"`: request the file blob from the device before sending.
 - `"refused"`: record a `Refused` event with a reason.
-- `"dropped"`: ignore the event (for example, when the device is not allowed to
-  write it).
+- `"dropped"`: ignore the event (e.g. unauthorized device).
+- `"kept"`: keep the event in the account graph. Every home keeps every
+  account event that a device may write.
 
 Groups in `home.away` belong to the home Tox instance but are temporarily
 disconnected (as after a restart). Groups in `home.gone` were removed from Tox

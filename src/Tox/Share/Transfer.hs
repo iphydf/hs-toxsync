@@ -136,8 +136,10 @@ emptyPeer = Peer Map.empty Map.empty Map.empty 0 0 Nothing 0
 peerOf :: Ord p => p -> Transfers p -> Peer
 peerOf p = fromMaybe emptyPeer . Map.lookup p . peers
 
+-- | Store the peer. We also evaluate its congestion control, because it would
+-- otherwise hold the state of each earlier tick.
 withPeer :: Ord p => p -> Peer -> Transfers p -> Transfers p
-withPeer p peer t = t { peers = Map.insert p peer (peers t) }
+withPeer p peer t = maybe id seq (control peer) t { peers = Map.insert p peer (peers t) }
 
 -- | Offer the peer a file of this kind, ID and size. The function must give
 -- exactly as many bytes as asked for at an offset. Return 'Nothing' for an

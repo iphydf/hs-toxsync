@@ -111,12 +111,14 @@ spec = describe "an event index" $ do
           ids = nub (map eventIdOf bytes)
           store = foldl' (\s b -> either (const s) snd (insert b s)) emptyStore bytes
           index = foldl' (\x b -> either (const x) (\(_, _, x') -> x') (Index.insert b x)) Index.emptyIndex bytes
-          rows = [ (i, eventGraph e, eventRank e, eventParents e, maybe 0 BS.length (eventBytes i store))
-                 | i <- ids, Just e <- [lookupEvent i store] ]
-          shuffled = map snd (Map.toList (Map.fromList (zip (zip (order ++ repeat (0 :: Int)) [0 :: Int ..]) rows)))
+          events = [(i, e) | i <- ids, Just e <- [lookupEvent i store]]
+          rows = [(i, eventGraph e, eventRank e, maybe 0 BS.length (eventBytes i store)) | (i, e) <- events]
+          links = [(i, p) | (i, e) <- events, p <- eventParents e]
+          shuffled :: [a] -> [a]
+          shuffled = map snd . Map.toList . Map.fromList . zip (zip (order ++ repeat (0 :: Int)) [0 :: Int ..])
           -- Heads in any order: digests and new events sort them.
           answers x = [ show (sort (Index.graphs x), map (fmap sort) (Index.allHeads x), Index.indexedCount x, Index.indexedByteCount x) ]
             ++ concat [ [show (sort (Index.headsOf g x)), show (Index.frontier g x), show (Index.missing g x), show (Index.lowestRank g x)] | g <- graphIds ]
             ++ [ show (Index.member i x, Index.rankOf i x, Index.graphOf i x, Index.lacking i x, Index.bare i x) | i <- ids ]
-      in answers index === answers (Index.restored shuffled)
+      in answers index === answers (Index.restored (shuffled rows) (shuffled links))
 

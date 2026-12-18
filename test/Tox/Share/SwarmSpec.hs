@@ -1,5 +1,7 @@
 module Tox.Share.SwarmSpec (spec) where
 
+import           Control.Exception    (evaluate)
+import           Control.Monad        (forM_)
 import qualified Data.ByteString      as BS
 import           Data.List            (mapAccumL, partition, sortOn)
 import qualified Data.Map.Strict      as Map
@@ -8,6 +10,7 @@ import           Test.Hspec
 
 import qualified Tox.Share            as Share
 import           Tox.Share            (Share)
+import           Tox.Share.Closures   (closures)
 import           Tox.Share.Congestion (Seconds)
 import qualified Tox.Share.Info       as Info
 import           Tox.Share.Info       (Info (Info))
@@ -92,6 +95,12 @@ spec = do
     BS.concat (Map.elems (stored b)) == payload `shouldBe` True
     (Stats.totalUp (counted A), Stats.totalDown (counted B)) `shouldSatisfy` \(up, down) -> up >= down && down == fromIntegral (BS.length payload)
 
+  it "holds nothing of the packets of a finished file" $ do
+    let r = simulate [B] 0 60
+    forM_ [A, B] $ \s -> do
+      ended <- evaluate (foldl (\sh now -> fst (Share.tick now sh)) (share (nodes r s)) [61 .. 65])
+      closures 5000 ended >>= (`shouldSatisfy` (< 600))
+
   it "downloads it whole when lossy packets are lost" $ do
     let b = nodes (simulate [B] 0.1 120) B
     finished b `shouldBe` True
@@ -126,6 +135,22 @@ spec = do
           in fst (Swarm.received A (fromIntegral n + 1) True (Swarm.got A (fromIntegral n + 1) (chunk n) s1))
     snd (Swarm.heard B announced (Swarm.share fid info none)) `shouldBe` [Swarm.Send B (Packet.HaveAll sha1Info fid)]
     snd (Swarm.heard B announced partial) `shouldBe` [Swarm.Send B (Packet.Bitset sha1Info fid 0 (BS.pack [0xa0, 0, 0, 0, 0]))]
+
+  it "shares a file again once a peer asks for it" $ do
+    let fid = Info.hash info
+        new = Share.new 0 1369 (mkStdGen 1)
+        announced = Packet.Announce (BS.pack [9, 0, 0, 0] <> fid)
+        asked = Packet.Request sha1Info fid
+        whole = Packet.HaveAll sha1Info fid
+        hears p channel packet = Share.receive 0 p channel (Packet.encode packet)
+        (asking, first) = Share.tick 0 (Share.learn A fid new)
+        (sharing, told) = Share.found B info new
+    first `shouldBe` [Share.Send A asked]
+    map snd [hears B Private asked new, hears B Public announced new] `shouldBe` replicate 2 [Share.FileWanted B fid]
+    told `shouldBe` [Share.Send B whole]
+    [snd (Share.tick now (fst (hears A Private whole asking))) | now <- [1.9, 2]] `shouldBe` [[], [Share.Send A asked]]
+    [kind | Share.Send B (Packet.Init kind _ _ i) <- snd (hears B Private asked sharing), i == fid] `shouldBe` [sha1Info]
+    snd (hears B Public announced sharing) `shouldBe` [Share.Send B whole]
 
   it "announces a file it downloads, at once and then less and less often" $ do
     let fid = Info.hash info

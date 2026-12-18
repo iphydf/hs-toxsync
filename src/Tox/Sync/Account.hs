@@ -6,6 +6,8 @@ module Tox.Sync.Account
   , Merge (..)
   , Invite (..)
   , InviteStatus (..)
+  , Endpoint (..)
+  , Description (..)
   , emptyAccount
   , accountOf
   , applyEvent
@@ -19,6 +21,7 @@ import           Data.Map.Strict     (Map)
 import qualified Data.Map.Strict     as Map
 import           Data.Maybe          (fromMaybe, isNothing)
 import           Data.Text           (Text)
+import qualified Data.Text           as Text
 import           Data.Word           (Word64)
 
 import           Data.Schema.Codec   (Since (..))
@@ -74,26 +77,49 @@ isOpen invite = case inviteStatus invite of
   Failed _ -> isNothing (inviteChat invite)
   _        -> False
 
+-- | Web Push endpoint for a device. Push messages are encrypted using the
+-- P-256 public key and auth secret.
+data Endpoint = Endpoint
+  { endpointUrl     :: Text
+  , endpointKey     :: BS.ByteString
+  , endpointAuth    :: BS.ByteString
+  , endpointPreview :: Bool
+    -- ^ Whether pushes contain previews.
+  } deriving (Eq, Show)
+
+-- | Self-description of a device: client, host (phone device name or computer
+-- hostname), operating system, and accounts on the client.
+data Description = Description
+  { descriptionApp      :: Text
+  , descriptionHost     :: Text
+  , descriptionOs       :: Text
+  , descriptionAccounts :: [HeldAccount]
+  } deriving (Eq, Show)
+
 data AccountState = AccountState
-  { accountFacts     :: Facts
+  { accountFacts        :: Facts
     -- ^ Kept facts only. Live facts are only in sessions.
-  , accountFriends   :: Map PublicKey Friend
-  , accountMerges    :: Map ChatId Merge
-  , accountRelayBots :: Map ChatId PublicKey
-  , accountRead      :: Map GraphId (Word64, EventId)
+  , accountFriends      :: Map PublicKey Friend
+  , accountMerges       :: Map ChatId Merge
+  , accountRelayBots    :: Map ChatId PublicKey
+  , accountRead         :: Map GraphId (Word64, EventId)
     -- ^ Rank and ID of the last event read, per conversation.
-  , accountSettings  :: Map Scope (Map Word64 (Kept Setting))
-  , accountInvites   :: Map EventId Invite
+  , accountSettings     :: Map Scope (Map Word64 (Kept Setting))
+  , accountInvites      :: Map EventId Invite
     -- ^ Invites, by their 'ChatInvite' events.
-  , accountDevices   :: Map PublicKey Text
+  , accountDevices      :: Map PublicKey Text
     -- ^ Devices of the account, with their names.
-  , accountChats     :: Map EventId (Maybe ChatId)
+  , accountEndpoints    :: Map PublicKey Endpoint
+    -- ^ Registered Web Push endpoints by device key.
+  , accountDescriptions :: Map PublicKey Description
+    -- ^ Device descriptions by device key.
+  , accountChats        :: Map EventId (Maybe ChatId)
     -- ^ The chat the home founded or joined for each 'NewChat' and 'JoinChat'
     -- event. 'Nothing' if Tox refused.
   } deriving (Eq, Show)
 
 emptyAccount :: AccountState
-emptyAccount = AccountState noFacts Map.empty Map.empty Map.empty Map.empty Map.empty Map.empty Map.empty Map.empty
+emptyAccount = AccountState noFacts Map.empty Map.empty Map.empty Map.empty Map.empty Map.empty Map.empty Map.empty Map.empty Map.empty
 
 -- | Fold the account from its events in rank order, so the last writer wins.
 accountOf :: GraphId -> EventStore -> AccountState
@@ -133,7 +159,14 @@ applyEvent i c s = case c of
     v { inviteStatus = maybe (Failed needsPassword) JoinedChat chat'
       , inviteChat = chat' <|> inviteChat v }
   Device pk name -> s { accountDevices = Map.insert pk name (accountDevices s) }
-  DeviceGone pk -> s { accountDevices = Map.delete pk (accountDevices s) }
+  DeviceGone pk -> s { accountDevices = Map.delete pk (accountDevices s)
+                     , accountEndpoints = Map.delete pk (accountEndpoints s)
+                     , accountDescriptions = Map.delete pk (accountDescriptions s) }
+  PushEndpoint device url key auth (Since preview)
+    | Text.null url -> s { accountEndpoints = Map.delete device (accountEndpoints s) }
+    | otherwise -> s { accountEndpoints = Map.insert device (Endpoint url key auth preview) (accountEndpoints s) }
+  DeviceInfo device app host os accounts ->
+    s { accountDescriptions = Map.insert device (Description app host os accounts) (accountDescriptions s) }
   ChatJoined intent chat' -> s { accountChats = Map.insert intent chat' (accountChats s) }
   _ -> s
   where

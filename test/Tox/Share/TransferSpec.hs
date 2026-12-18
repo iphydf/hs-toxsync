@@ -1,5 +1,6 @@
 module Tox.Share.TransferSpec (spec) where
 
+import           Control.Exception    (evaluate)
 import qualified Data.ByteString      as BS
 import           Data.List            (partition, sortOn)
 import           Data.Maybe           (fromMaybe)
@@ -7,6 +8,7 @@ import           Data.Word            (Word16)
 import           System.Random        (StdGen, mkStdGen, uniformR)
 import           Test.Hspec
 
+import           Tox.Share.Closures   (closures)
 import           Tox.Share.Congestion (Seconds)
 import           Tox.Share.Packet     (Channel (..), FileKind (..), Packet (..),
                                        decode, encode, lossless)
@@ -130,6 +132,11 @@ spec = do
   it "holds at most 1024 packets past a gap, whatever the peer sends" $ do
     let flooded = foldl (\t sequ -> fst (receive 1 A (Data 0 sequ (BS.replicate 1000 1)) t)) taken [1 .. 5000]
     held flooded `shouldBe` 1023 * 1000
+
+  it "holds nothing of earlier ticks" $ do
+    let r = simulate (Link 0.05 0 0 0) 0.005 30
+    later <- evaluate (foldl (\t now -> fst (tick now t)) (transfers r A) [31 .. 1030])
+    closures 1000 later >>= (`shouldSatisfy` (< 100))
 
   it "runs nothing once it declines an offer" $ do
     let offered = fst (receive 0 A (Init (FileKind 9) 300000 0 (BS.replicate 20 7)) (new 0 1369 (mkStdGen 2)))

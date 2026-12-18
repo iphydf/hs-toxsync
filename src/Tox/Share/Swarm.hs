@@ -19,6 +19,7 @@ module Tox.Share.Swarm
   , readFrom
   , share
   , wants
+  , unknown
   , fileInfo
   , heard
   , offered
@@ -205,6 +206,14 @@ wants packet s = case packet of
         | (file, f) <- Map.toList (files s), n <- Map.findWithDefault [] fid (index f), Set.member n (have f) ]
   _ -> Nothing
 
+-- | Get the file that a peer asks for or announces if we don't have its info.
+unknown :: Packet -> Swarm p -> Maybe FileId
+unknown packet s = case packet of
+  Request kind fid | kind == sha1Info -> missing fid
+  Announce ident                      -> missing =<< announced ident
+  _                                   -> Nothing
+  where missing fid = if isNothing (fileInfo fid s) then Just fid else Nothing
+
 fileInfo :: FileId -> Swarm p -> Maybe Info
 fileInfo fid = (>>= info) . Map.lookup fid . files
 
@@ -216,11 +225,13 @@ heard :: Ord p => p -> Packet -> Swarm p -> (Swarm p, [Output p])
 heard p packet s = case packet of
   Have kind fid chunks | kind == sha1Info -> (holding p (map fromIntegral chunks) fid s, [])
   Bitset kind fid first bits | kind == sha1Info -> (holding p [fromIntegral first + i | i <- [0 .. 8 * BS.length bits - 1], bit bits i] fid s, [])
-  HaveAll kind fid | kind == sha1Info -> (s { files = Map.adjust (\f -> f { holders = Map.insert p Everything (holders f) }) fid (files s) }, [])
+  -- A peer that looked for the file first can give us the info now. We don't
+  -- wait for 'infoRetry' then.
+  HaveAll kind fid | kind == sha1Info ->
+    (s { files = Map.adjust (\f -> f { holders = Map.insert p Everything (holders f), infoAsked = subtract (infoRetry - 2) <$> infoAsked f }) fid (files s) }, [])
   Request kind h | kind == sha1Chunk -> (takingPart p h s, [])
-  Announce ident
-    | fid <- BS.drop 4 ident, announcing fid == ident, Just f <- Map.lookup fid (files s) ->
-        (holding p [] fid s, [Send p h | Just inf <- [info f], not (Set.null (have f)), h <- haves fid inf (have f)])
+  Announce ident | Just fid <- announced ident, Just f <- Map.lookup fid (files s) ->
+    (holding p [] fid s, [Send p h | Just inf <- [info f], not (Set.null (have f)), h <- haves fid inf (have f)])
   _ -> (s, [])
   where
     -- The first chunk is the top bit.
@@ -357,6 +368,10 @@ mixed n g xs ys
 announcing :: FileId -> BS.ByteString
 announcing = (BS.pack [fromIntegral (k `shiftR` n) | n <- [0, 8, 16, 24]] <>)
   where FileKind k = sha1Info
+
+announced :: BS.ByteString -> Maybe FileId
+announced ident = if announcing fid == ident then Just fid else Nothing
+  where fid = BS.drop 4 ident
 
 -- | Get HAVE_ALL, or the chunks we have as BITSETs.
 haves :: FileId -> Info -> Set.Set Int -> [Packet]

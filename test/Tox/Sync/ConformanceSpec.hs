@@ -21,6 +21,7 @@ import           Data.List              (sortOn)
 import qualified Data.Map.Strict        as Map
 import           Data.Maybe             (fromMaybe, isJust, mapMaybe)
 import           Data.Schema.Codec      (Since (..), Unrecognised (..))
+import qualified Data.Schema.Codec      as Codec
 import           Data.Scientific        (toBoundedInteger)
 import           Data.Text              (Text)
 import qualified Data.Text              as Text
@@ -37,11 +38,13 @@ import           Tox.Sync.Frame
 import           Tox.Sync.Histories     (at)
 import           Tox.Sync.Id
 import           Tox.Sync.Pairing
+import           Tox.Sync.Preview
 import           Tox.Sync.Protocol
 import           Tox.Sync.Replica
 import           Tox.Sync.Session
 import           Tox.Sync.Setting
 import           Tox.Sync.Store
+import qualified Tox.Sync.Wake          as Wake
 
 -- | More than any session takes.
 maxRounds :: Int
@@ -53,6 +56,8 @@ spec = do
   cases "state" state
   cases "store" store'
   cases "session" session
+  cases "wake" wake
+  cases "preview" previews
 
 -- Problems a case found.
 type Check = IORef [String]
@@ -74,6 +79,131 @@ cases file run = describe file $ runIO (readCases conformanceDirs) >>= \case
       False -> readCases rest
     readCases [] = pure (Left ("No " <> file <> ".json in " <> show conformanceDirs))
     path dir = dir <> "/" <> file <> ".json"
+
+-- | Something that happens in a wake case.
+data WakeStep
+  = Given Value
+  | Answer Wake.Push Wake.Outcome
+    -- ^ The push service answers a push.
+
+-- | State of the home in a wake case.
+data WakeHome = WakeHome
+  { wakeStore   :: EventStore
+  , wakeAlerts  :: Wake.Alerts
+  , wakeSteps   :: [(Int64, WakeStep)]
+    -- ^ Remaining steps in order.
+  , wakeAnswers :: [Value]
+    -- ^ The answers to the next pushes.
+  }
+
+-- | Run the wake conformance cases. Time moves to the next step or to the next
+-- time that something is due.
+wake :: Value -> [(Text, Check -> IO ())]
+wake file =
+  [ (named' c, \f -> do
+      (p, labels) <- pool f base defaults c
+      let keys k = map pk (items (resolve labels (c ! k)))
+          devices = if c ! "devices" == Null then [pk (resolve labels "%phone")] else keys "devices"
+          register alerts device = Wake.register device (device `elem` keys "in_session") alerts
+          home = WakeHome
+            { wakeStore = emptyStore
+            , wakeAlerts = foldl register (Wake.noAlerts (pk (resolve labels "%me"))) devices
+            , wakeSteps = sortOn fst (concatMap (timed p) (items (c ! "steps")))
+            , wakeAnswers = items (c ! "answers") }
+      check f "pushes" (resolve labels (c ! "pushes")) $ Array $ Vector.fromList
+        [ obj [("at", Aeson.toJSON ms), ("device", pkJson device), ("chat", graphJson g), ("events", idsJson es)]
+        | (ms, Wake.Push device g es) <- play p labels maxRounds 0 home ])
+  | c <- list' file "pushes" ]
+  where
+    base = labelsOf file
+    defaults = file ! "defaults"
+    friends = [graph (resolve base (String ("$" <> Key.toText k))) | Object gs <- [file ! "graphs"], (k, g) <- KeyMap.toList gs, fst (variant g) == "friend"]
+
+    -- Get the steps with their times. The members of a chain come one by one.
+    timed p step = case step of
+      Object o | String name <- step ! "recorded", Just members <- Map.lookup name (poolChains p) ->
+        [ (int (step ! "at") + i * int (step ! "every"), Given (Object (KeyMap.insert "recorded" (String label) o)))
+        | (i, label) <- zip [0 ..] members ]
+      _ -> [(int (step ! "at"), Given step)]
+
+    play :: Pool -> Labels -> Int -> Int64 -> WakeHome -> [(Int64, Wake.Push)]
+    play _ _ 0 _ _ = error "The pushes never end"
+    play p labels n before home = case map fst (take 1 (wakeSteps home)) <> maybe [] (pure . timeMillis) (Wake.next (wakeAlerts home)) of
+      []    -> []
+      times -> map ((,) ms) pushes <> play p labels (n - 1) ms (foldl (sent ms) home' { wakeAlerts = alerts } pushes)
+        where
+          ms = max before (minimum times)
+          (steps, later) = span ((<= ms) . fst) (wakeSteps home)
+          home' = foldl (happen p labels (at ms)) home { wakeSteps = later } (map snd steps)
+          (pushes, alerts) = Wake.due (at ms) (wakeAlerts home')
+
+    -- Hand a push the next answer, now or later.
+    sent :: Int64 -> WakeHome -> Wake.Push -> WakeHome
+    sent ms home pushed = case (late, outcomeOf (if late == Null then answer' else late ! "answer")) of
+      (_, Nothing)         -> home'
+      (Null, Just outcome) -> home' { wakeAlerts = Wake.sent pushed outcome (at ms) (wakeAlerts home) }
+      (_, Just outcome)    ->
+        let time' = ms + int (late ! "after")
+            (before, after) = span ((<= time') . fst) (wakeSteps home)
+        in home' { wakeSteps = before <> [(time', Answer pushed outcome)] <> after }
+      where
+        (answer', rest) = case wakeAnswers home of
+          []     -> ("accepted", [])
+          a : as -> (a, as)
+        late = answer' ! "late"
+        home' = home { wakeAnswers = rest }
+
+    outcomeOf v = case variant v of
+      ("accepted", _) -> Just Wake.Accepted
+      ("gone", _)     -> Just Wake.Gone
+      ("failed", ms)  -> Just (Wake.Failed (optional' int ms))
+      ("none", _)     -> Nothing
+      other           -> error ("Not an answer: " <> show other)
+
+    happen :: Pool -> Labels -> Time -> WakeHome -> WakeStep -> WakeHome
+    happen _ _ now home (Answer pushed outcome) = home { wakeAlerts = Wake.sent pushed outcome now (wakeAlerts home) }
+    happen p labels now home (Given step) = case actionOf ["at", "every", "muted"] step of
+      ("recorded", label)
+        | [bs] <- poolBytes p (text label), Right (i, store) <- insert bs (wakeStore home) ->
+            let priority
+                  | step ! "muted" == Bool True = Wake.Muted
+                  | maybe False ((`elem` friends) . eventGraph) (lookupEvent i store) = Wake.Friend
+                  | otherwise = Wake.Group
+            in home { wakeStore = store, wakeAlerts = Wake.recorded store i priority now (wakeAlerts home) }
+      ("heads", h)             -> change (Wake.received (wakeStore home) (device h) (messageOf (tagged "heads" (resolve labels h))))
+      ("summary", s)           -> change (Wake.received (wakeStore home) (device s) (summary (poolStore p (s ! "store"))))
+      ("session_started", who) -> change (Wake.sessionStarted (pk (resolve labels who)) now)
+      ("session_ended", who)   -> change (Wake.sessionEnded (pk (resolve labels who)))
+      ("used", who)            -> change (Wake.used (pk (resolve labels who)) now)
+      ("answered", call)       -> change (Wake.answered (eventId (resolve labels call)))
+      other                    -> error ("Not a step: " <> show other)
+      where
+        change f = home { wakeAlerts = f (wakeAlerts home) }
+        device v = pk (resolve labels (v ! "device"))
+
+previews :: Value -> [(Text, Check -> IO ())]
+previews file =
+  [ (named' c, \f -> do
+      let record = previewRecord (previewOf (c ! "preview"))
+          message = BS.dropWhileEnd (== 0) record
+      check f "size" (Aeson.toJSON recordSize) (Aeson.toJSON (BS.length record))
+      check f "bytes" (c ! "bytes") (hex message)
+      -- The last byte is the delimiter.
+      check f "shown" (c ! "shown") (either (const "error") previewJson (Codec.decode (BS.dropEnd 1 message))))
+  | c <- list' file "previews" ]
+  where
+    previewOf j = Preview
+      { previewAccount = pk (j ! "account")
+      , previewGraph = graph (j ! "graph")
+      , previewEvent = eventId (j ! "event")
+      , previewChat = text (j ! "chat")
+      , previewLines = [Line (int (l ! "kind")) (text (l ! "sender")) (text (l ! "text")) (at (int (l ! "time") :: Int64)) (flag (l ! "video")) | l <- items (j ! "lines")]
+      , previewUnread = int (j ! "unread") }
+    previewJson p = obj
+      [ ("account", pkJson (previewAccount p)), ("graph", graphJson (previewGraph p)), ("event", idJson (previewEvent p))
+      , ("chat", String (previewChat p)), ("lines", Array (Vector.fromList (map lineJson (previewLines p)))), ("unread", Aeson.toJSON (previewUnread p)) ]
+    lineJson (Line kind sender body time' video) =
+      obj [("kind", Aeson.toJSON kind), ("sender", String sender), ("text", String body), ("time", Aeson.toJSON (timeMillis time')), ("video", Bool video)]
 
 check :: Check -> String -> Value -> Value -> IO ()
 check failures what expected actual = unless (expected == actual) $
@@ -134,6 +264,13 @@ pk = PublicKey . bytes
 
 pkJson :: PublicKey -> Value
 pkJson (PublicKey k) = hex k
+
+held :: Value -> HeldAccount
+held a = HeldAccount (pk (a ! "account")) (text (a ! "name")) (flag (a ! "home"))
+
+heldJson :: [HeldAccount] -> Value
+heldJson accounts = Array (Vector.fromList
+  [ obj [("account", pkJson k), ("name", String name), ("home", Bool home)] | HeldAccount k name home <- accounts ])
 
 eventId :: Value -> EventId
 eventId = EventId . bytes
@@ -227,6 +364,7 @@ valueOf j = case variant j of
   ("call_relay", v) -> CallRelay (flag v)
   ("self_key", v) -> SelfKey (pk v)
   ("avatar", v) -> Avatar (blob v)
+  ("last_online", v) -> LastOnline (int v)
   other -> error ("Not a value: " <> show other)
 
 valueJson :: Fact.Value -> Value
@@ -254,6 +392,7 @@ valueJson = \case
   CallRelay b -> tagged "call_relay" (Bool b)
   SelfKey k -> tagged "self_key" (pkJson k)
   Avatar b -> tagged "avatar" (blobJson b)
+  LastOnline t -> tagged "last_online" (Aeson.toJSON t)
   UnknownValue (Unrecognised k _) -> tagged "unknown" (Aeson.toJSON k)
 
 factJson :: (Subject, Fact.Value) -> Value
@@ -348,6 +487,9 @@ contentOf j = case variant j of
   ("join_chat", c) -> JoinChat (Bytes32 (bytes (c ! "chat_id"))) (optional' text (c ! "password"))
   ("invite_to_chat", c) -> InviteToChat (chatOf (c ! "chat")) (pk (c ! "friend"))
   ("chat_joined", c) -> ChatJoined (eventId (c ! "intent")) (optional' chatOf (c ! "chat"))
+  ("push_endpoint", c) -> PushEndpoint (pk (c ! "device")) (text (c ! "url")) (bytes (c ! "key")) (bytes (c ! "auth")) (Since (flag (c ! "preview")))
+  ("device_info", c) -> DeviceInfo (pk (c ! "device")) (text (c ! "app")) (text (c ! "host")) (text (c ! "os"))
+    (map held (items (c ! "accounts")))
   other -> error ("Not content: " <> show other)
 
 contentJson :: Content -> Value
@@ -410,6 +552,10 @@ contentJson = \case
   JoinChat chatId password -> tagged "join_chat" (obj [("chat_id", (\(Bytes32 i) -> hex i) chatId), ("password", maybe Null String password)])
   InviteToChat c k -> tagged "invite_to_chat" (obj [("chat", chatJson c), ("friend", pkJson k)])
   ChatJoined intent c -> tagged "chat_joined" (obj [("intent", idJson intent), ("chat", maybe Null chatJson c)])
+  PushEndpoint device url key auth (Since preview) -> tagged "push_endpoint" $
+    obj [("device", pkJson device), ("url", String url), ("key", hex key), ("auth", hex auth), ("preview", Bool preview)]
+  DeviceInfo device app host os accounts -> tagged "device_info" $
+    obj [("device", pkJson device), ("app", String app), ("host", String host), ("os", String os), ("accounts", heldJson accounts)]
   UnknownContent (Unrecognised tag _) -> tagged "unknown" (Aeson.toJSON tag)
 
 eventOf :: Value -> Event
@@ -494,6 +640,10 @@ stateJson s = obj
                              , ("needs_password", Bool (inviteStatus v == Failed True)) ]
                        | (i, v) <- Map.toList (accountInvites s) ])
   , ("devices", sorted [obj [("pk", pkJson k), ("name", String n)] | (k, n) <- Map.toList (accountDevices s)])
+  , ("push_endpoints", sorted [ obj [("device", pkJson k), ("url", String (endpointUrl e)), ("key", hex (endpointKey e)), ("auth", hex (endpointAuth e)), ("preview", Bool (endpointPreview e))]
+                              | (k, e) <- Map.toList (accountEndpoints s) ])
+  , ("device_infos", sorted [ obj [("device", pkJson k), ("app", String (descriptionApp d)), ("host", String (descriptionHost d)), ("os", String (descriptionOs d)), ("accounts", heldJson (descriptionAccounts d))]
+                            | (k, d) <- Map.toList (accountDescriptions s) ])
   , ("chats_joined", sorted [obj [("intent", idJson i), ("chat", maybe Null chatJson c)] | (i, c) <- Map.toList (accountChats s)])
   ]
   where
@@ -574,9 +724,11 @@ pool failures labels0 defaults testCase = go (items (testCase ! "events")) (Pool
               after = case entry ! "after" of
                 String a | first : _ <- poolBytes p { poolEvents = reverse (poolEvents p) } a -> Just (eventIdOf first)
                 _ -> Nothing
+              given = resolved ! "content"
               chain (parent, acc, ls, rs) i =
                 let e = Event (graph (resolved ! "graph")) (pk (resolved ! "author")) (maybe [] pure parent)
-                              (maybe 0 (\x -> rs Map.! x + 1) parent) (at i) (Notice (Text.pack (show i)))
+                              (maybe 0 (\x -> rs Map.! x + 1) parent) (at i)
+                              (if given == Null then Notice (Text.pack (show i)) else contentOf given)
                     bs = encodeEvent e
                     label = name <> Text.pack (show i)
                 in (Just (eventIdOf bs), acc ++ [(label, bs)], addEvent label bs ls, Map.insert (eventIdOf bs) (eventRank e) rs)
@@ -707,6 +859,12 @@ store' file =
     base = labelsOf file
     defaults = file ! "defaults"
 
+-- | Get the action of a step, which is the key that isn't one of these.
+actionOf :: [Text] -> Value -> (Text, Value)
+actionOf others step = case [(Key.toText k, v) | Object o <- [step], (k, v) <- KeyMap.toList o, Key.toText k `notElem` others] of
+  [one] -> one
+  other -> error ("Not a step: " <> show other)
+
 -- | Run a home's store and a replica against each other until neither has
 -- anything left to say. Return 'Nothing' if it doesn't end.
 converse :: EventStore -> Replica -> [SessionMessage] -> Maybe (EventStore, Replica)
@@ -745,16 +903,15 @@ session file =
     base = labelsOf file
     defaults = file ! "defaults"
     foldlM' g z = foldl (\acc x -> acc >>= \a -> g a x) (pure z)
-    results = ["replies", "event", "push", "replica", "home"] :: [Text]
+    results = ["replies", "event", "push", "replica", "home", "caught_up"] :: [Text]
     runStep f p (home, replica, labels) (i, step) = do
-      let (action, spec') = case [(Key.toText k, v) | Object o <- [step], (k, v) <- KeyMap.toList o, Key.toText k `notElem` results] of
-            [one] -> one
-            other -> error ("Not a step: " <> show other)
+      let (action, spec') = actionOf results step
           what = "step " <> show i <> ", " <> Text.unpack action
       case action of
         "receive" -> do
           let (replies, replica') = received (messageOf (resolve labels spec')) replica
           check f (what <> ": replies") (resolve labels (step ! "replies")) (repliesJson replies)
+          check f (what <> ": caught up") (step ! "caught_up") (Bool (caughtUp replica'))
           pure (home, replica', labels)
         "offline" -> pure (home, offline replica, labels)
         "home_add" -> pure (foldl insert' home (concatMap (poolBytes p . text) (items spec')), replica, labels)
@@ -773,6 +930,7 @@ session file =
             Just (home', replica') -> do
               check f (what <> ": replica") (resolve labels (step ! "replica")) (countsJson (fromMaybe emptyStore (replicaKept replica')))
               check f (what <> ": home") (resolve labels (step ! "home")) (countsJson home')
+              check f (what <> ": caught up") (step ! "caught_up") (Bool (caughtUp replica'))
               pure (home', replica', labels)
         _ -> error ("Not a step: " <> Text.unpack action)
 

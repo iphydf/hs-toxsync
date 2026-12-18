@@ -20,6 +20,7 @@ module Tox.Share
   , busy
   , share
   , seed
+  , found
   , sendChunk
   , requestHistory
   , answerHistory
@@ -49,13 +50,16 @@ import           Tox.Share.Transfer (Transfers)
 type Seconds = Double
 
 data Share p = Share
-  { transfers :: Transfers p
-  , swarm     :: Swarm p
-  , askedLogs :: Map.Map p [Range]
-  , logs      :: Map.Map (p, TransferId) [BS.ByteString]
-  , outgoing  :: Map.Map (p, TransferId) FileId
+  { transfers  :: Transfers p
+  , swarm      :: Swarm p
+  , askedLogs  :: Map.Map p [Range]
+  , logs       :: Map.Map (p, TransferId) [BS.ByteString]
+  , wantedLogs :: Map.Map p (Seconds, Maybe Range)
+    -- ^ When we last passed on a 'HistoryWanted' of each peer. The range is a
+    -- later request that waits.
+  , outgoing   :: Map.Map (p, TransferId) FileId
     -- ^ The files of the chunks we send.
-  , tally     :: Tally
+  , tally      :: Tally
   }
 
 data Output p
@@ -72,6 +76,8 @@ data Output p
     -- ^ A checked chunk, to write at its index times the chunk size.
   | ChunkWanted p FileId Int
     -- ^ The peer asks for a chunk we have. 'sendChunk' sends it.
+  | FileWanted p FileId
+    -- ^ Unknown file that the peer asks for. Use 'found' to share it again.
   | Finished FileId
   | HistoryWanted p Range
     -- ^ The peer asks for the group's messages in the range.
@@ -86,24 +92,35 @@ type Step p = (Share p, [Output p])
 -- | Make a share, with the most data our lossy group packets carry (the
 -- largest custom lossy packet, minus 4 bytes).
 new :: Seconds -> Int -> StdGen -> Share p
-new now size g = Share (Transfer.new now size g1) (Swarm.empty (mkStdGen k)) Map.empty Map.empty Map.empty Stats.empty
+new now size g = Share (Transfer.new now size g1) (Swarm.empty (mkStdGen k)) Map.empty Map.empty Map.empty Map.empty Stats.empty
   where (k, g1) = uniform g
 
 -- | Handle a custom packet from a peer. Packets of other protocols do nothing.
 receive :: Ord p => Seconds -> p -> Channel -> BS.ByteString -> Share p -> Step p
 receive now p channel bytes s = case Packet.decode channel bytes of
   Nothing -> (s, [])
+  Just (Request kind ident) | kind == historyRange -> maybe (s, []) (\r -> wantLog now p r s) (History.decodeRange ident)
   Just packet ->
     let (sw, heardOuts) = Swarm.heard p packet (swarm s)
         (s2, transferOuts) = fromTransfer now (Transfer.receive now p packet (transfers s { swarm = sw })) s { swarm = sw }
         outs = map fromSwarm heardOuts <> transferOuts
         shared = [Shared p m fid | Message m kind fid <- [packet], kind == sha1Info]
-          <> [HistoryWanted p r | Request kind ident <- [packet], kind == historyRange, Just r <- [History.decodeRange ident]]
+          <> [FileWanted p fid | Just fid <- [Swarm.unknown packet (swarm s)]]
     in case Swarm.wants packet (swarm s2) of
       Just (fid, Nothing) | Just inf <- Swarm.fileInfo fid (swarm s2) ->
         let (s3, served) = start now p sha1Info fid (Info.encode inf) s2 in (s3, outs <> served <> shared)
       Just (fid, Just n) | room p s2 -> (s2, outs <> [ChunkWanted p fid n] <> shared)
       _ -> (s2, outs <> shared)
+
+-- | Pass on a request for our history. Each answer takes some work, so newer
+-- requests wait until 'logGap' is over. We only keep the latest one.
+wantLog :: Ord p => Seconds -> p -> Range -> Share p -> Step p
+wantLog now p r s = case Map.lookup p (wantedLogs s) of
+  Just (at, _) | now - at < logGap -> (s { wantedLogs = Map.insert p (at, Just r) (wantedLogs s) }, [])
+  _                                -> (s { wantedLogs = Map.insert p (now, Nothing) (wantedLogs s) }, [HistoryWanted p r])
+
+logGap :: Seconds
+logGap = 2
 
 -- | Chunks we send a peer at once. Clients ask a peer for 5 at a time, so
 -- only stale requests go over this, and those are dropped.
@@ -167,11 +184,12 @@ fromSwarm = \case
 
 -- | Call this often while transfers run (NGCFT1 clients do every 5 ms).
 tick :: Ord p => Seconds -> Share p -> Step p
-tick now s0 = (s2, outs1 <> map fromSwarm outs2)
+tick now s0 = (s2, outs1 <> map fromSwarm outs2 <> outs3)
   where
-    (s1, outs1) = fromTransfer now (Transfer.tick now (transfers s0)) s0
+    (s1, outs1) = fromTransfer now (Transfer.tick now (transfers s0)) s0 { tally = Stats.tick now (tally s0) }
     (sw, outs2) = Swarm.tick now (swarm s1)
-    s2 = s1 { swarm = sw }
+    (s2, outs3) = foldl (\(s, outs) (p, r) -> (outs <>) <$> wantLog now p r s) (s1 { swarm = sw }, [])
+      [(p, r) | (p, (at, Just r)) <- Map.toList (wantedLogs s1), now - at >= logGap]
 
 download :: Ord p => p -> FileId -> Share p -> Share p
 download p fid s = s { swarm = Swarm.download p fid (swarm s) }
@@ -213,19 +231,24 @@ share m inf s = (s { swarm = Swarm.share fid inf (swarm s) }, [SendAll (Message 
 seed :: Info -> Share p -> Share p
 seed inf s = s { swarm = Swarm.share (Info.hash inf) inf (swarm s) }
 
--- | Ask the peer for the last two days of the group's messages, as other
--- clients do when a peer joins. The time is seconds since the Unix epoch.
-requestHistory :: Ord p => Word64 -> p -> Share p -> Step p
-requestHistory unixNow p s = (s { askedLogs = Map.insertWith (<>) p [r] (askedLogs s) }, [Send p (Request historyRange (History.encodeRange r))])
-  where r = History.lastTwoDays unixNow
+-- | Serve a complete file that the peer asked for with 'FileWanted'. We only
+-- tell the peer that we have it. It asks for the info and the chunks again.
+found :: p -> Info -> Share p -> Step p
+found p inf s = (seed inf s, [Send p (HaveAll sha1Info (Info.hash inf))])
+
+-- | Ask the peer for messages of the group in this range. Other clients ask for
+-- the 'History.lastTwoDays' when a peer joins.
+requestHistory :: Ord p => p -> Range -> Share p -> Step p
+requestHistory p r s = (s { askedLogs = Map.insertWith (<>) p [r] (askedLogs s) }, [Send p (Request historyRange (History.encodeRange r))])
 
 -- | Send the peer the messages it asked for with 'HistoryWanted'.
 answerHistory :: Ord p => Seconds -> p -> Range -> [Entry] -> Share p -> Step p
 answerHistory now p r entries = start now p historyRange (History.encodeRange r) (History.encodeLog entries)
 
--- | We refuse larger chatlogs, as other clients do.
+-- | We refuse larger chatlogs, because they take 20 times as much memory once we
+-- decode them.
 maxLog :: Word64
-maxLog = 64 * 1024 * 1024
+maxLog = 4 * 1024 * 1024
 
 -- | A peer joined the group.
 joined :: Seconds -> Share p -> Step p
@@ -233,5 +256,5 @@ joined now s = (s { swarm = Swarm.joined now (swarm s) }, [])
 
 -- | Forget a peer that left the group.
 leave :: Ord p => p -> Share p -> Step p
-leave p s = (s { transfers = t, swarm = Swarm.leave p (swarm s), askedLogs = Map.delete p (askedLogs s), logs = Map.filterWithKey (\(q, _) _ -> q /= p) (logs s), outgoing = Map.filterWithKey (\(q, _) _ -> q /= p) (outgoing s) }, [])
+leave p s = (s { transfers = t, swarm = Swarm.leave p (swarm s), askedLogs = Map.delete p (askedLogs s), logs = Map.filterWithKey (\(q, _) _ -> q /= p) (logs s), wantedLogs = Map.delete p (wantedLogs s), outgoing = Map.filterWithKey (\(q, _) _ -> q /= p) (outgoing s) }, [])
   where (t, _) = Transfer.leave p (transfers s)

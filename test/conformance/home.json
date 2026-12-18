@@ -1,6 +1,7 @@
 {
   "defaults": { "author": "%device", "graph": "$bob", "time": 0 },
   "graphs": {
+    "account": { "account": "%me" },
     "away": {
       "group": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
     },
@@ -226,6 +227,258 @@
       ],
       "name": "a device's file to a conference is refused: conferences take no files",
       "outcome": "refused"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924293c42073119215f9ead5897516ded9094c34ba48e456c34d4f3401ec89da7e852e4606c420070707070707070707070707070707070707070707070707070707070707070703",
+          "content": {
+            "read_up_to": {
+              "event": "0707070707070707070707070707070707070707070707070707070707070707",
+              "graph": "$bob",
+              "rank": 3
+            }
+          },
+          "graph": "$account",
+          "label": "read"
+        }
+      ],
+      "name": "a device's read marker is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d9000009244959200c4200909090909090909090909090909090909090909090909090909090909090909c42002020202020202020202020202020202020202020202020202020202020202029201c4200c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0cc4200404040404040404040404040404040404040404040404040404040404040404c3",
+          "content": {
+            "merge_chat": {
+              "bot": "%bob",
+              "chat": {
+                "group": "0909090909090909090909090909090909090909090909090909090909090909"
+              },
+              "into": {
+                "conference": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c"
+              },
+              "into_bot": "0404040404040404040404040404040404040404040404040404040404040404",
+              "merged": true
+            }
+          },
+          "graph": "$account",
+          "label": "merge"
+        }
+      ],
+      "name": "a device's merge of two chats is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d9000009245939200c4200909090909090909090909090909090909090909090909090909090909090909c4200202020202020202020202020202020202020202020202020202020202020202c3",
+          "content": {
+            "relay_bot": {
+              "bot": "%bob",
+              "chat": {
+                "group": "0909090909090909090909090909090909090909090909090909090909090909"
+              },
+              "relays": true
+            }
+          },
+          "graph": "$account",
+          "label": "relay"
+        }
+      ],
+      "name": "a device's relay bot is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924b920092009290c2",
+          "content": {
+            "setting": {
+              "scope": "account",
+              "setting": { "mute": { "mentions": false, "until": null } }
+            }
+          },
+          "graph": "$account",
+          "label": "mute"
+        }
+      ],
+      "name": "a device's setting is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924c920000",
+          "content": { "clear_setting": { "kind": 0, "scope": "account" } },
+          "graph": "$account",
+          "label": "unmute"
+        }
+      ],
+      "name": "a device's cleared setting is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924093c42003030303030303030303030303030303030303030303030303030303030303039090",
+          "content": {
+            "want_friend": {
+              "nospam": null,
+              "pk": "0303030303030303030303030303030303030303030303030303030303030303",
+              "request_message": null
+            }
+          },
+          "graph": "$account",
+          "label": "befriend"
+        }
+      ],
+      "name": "a device's new friend is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d9000009241c4200202020202020202020202020202020202020202020202020202020202020202",
+          "content": { "unwant_friend": { "pk": "%bob" } },
+          "graph": "$account",
+          "label": "unfriend"
+        }
+      ],
+      "name": "a device's removed friend is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924792009200a24d65",
+          "content": {
+            "want": { "subject": "account", "value": { "name": "Me" } }
+          },
+          "graph": "$account",
+          "label": "name"
+        }
+      ],
+      "name": "a device's wish for the account's name is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924d92c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0da550686f6e65",
+          "content": { "device": { "name": "Phone", "pk": "%device" } },
+          "graph": "$account",
+          "label": "named"
+        }
+      ],
+      "name": "a device's device name is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924ec4200505050505050505050505050505050505050505050505050505050505050505",
+          "content": {
+            "device_gone": {
+              "pk": "0505050505050505050505050505050505050505050505050505050505050505"
+            }
+          },
+          "graph": "$account",
+          "label": "gone"
+        }
+      ],
+      "name": "a device's removed device is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924f9300a34c616201",
+          "content": {
+            "new_chat": { "kind": "group", "name": "Lab", "privacy": "private" }
+          },
+          "graph": "$account",
+          "label": "found"
+        }
+      ],
+      "name": "a device's new chat is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000925092c4200f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f90",
+          "content": {
+            "join_chat": {
+              "chat_id": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+              "password": null
+            }
+          },
+          "graph": "$account",
+          "label": "join"
+        }
+      ],
+      "name": "a device's chat to join is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d9000009251929200c4200909090909090909090909090909090909090909090909090909090909090909c4200202020202020202020202020202020202020202020202020202020202020202",
+          "content": {
+            "invite_to_chat": {
+              "chat": {
+                "group": "0909090909090909090909090909090909090909090909090909090909090909"
+              },
+              "friend": "%bob"
+            }
+          },
+          "graph": "$account",
+          "label": "invite"
+        }
+      ],
+      "name": "a device's invite to a chat is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000925495c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0da6436c69656e74a550686f6e65aa416e64726f696420313690",
+          "content": {
+            "device_info": {
+              "app": "Client",
+              "device": "%device",
+              "host": "Phone",
+              "os": "Android 16"
+            }
+          },
+          "graph": "$account",
+          "label": "info"
+        }
+      ],
+      "name": "a device's own description is kept in the account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000925395c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0dbb68747470733a2f2f707573682e6578616d706c652f75702f616263c4410411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111c41022222222222222222222222222222222c2",
+          "content": {
+            "push_endpoint": {
+              "auth": "22222222222222222222222222222222",
+              "device": "%device",
+              "key": "0411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+              "preview": false,
+              "url": "https://push.example/up/abc"
+            }
+          },
+          "graph": "$account",
+          "label": "push"
+        }
+      ],
+      "name": "a device's own push endpoint is kept in the account",
+      "outcome": "kept"
     }
   ],
   "keys": {

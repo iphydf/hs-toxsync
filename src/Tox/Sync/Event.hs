@@ -9,6 +9,7 @@ module Tox.Sync.Event
   , Content (..)
   , MessageKind (..)
   , ChatKind (..)
+  , HeldAccount (..)
   , Since (..)
   , Unrecognised (..)
   , eventVersion
@@ -50,6 +51,17 @@ data ChatKind = GroupKind | ConferenceKind
   deriving (Eq, Show, Generic)
 
 instance HasCodec ChatKind
+
+-- | An account present on a client.
+data HeldAccount = HeldAccount
+  { heldAccount :: PublicKey
+    -- ^ Public key of the home device for this account.
+  , heldName    :: Text
+  , heldHome    :: Bool
+    -- ^ Whether this client is the home device for the account.
+  } deriving (Eq, Show, Generic)
+
+instance HasCodec HeldAccount
 
 -- | Conversation kinds (in a conversation's graph) have tags from 0, and
 -- account kinds from 64. Messages are bytes as Tox carries them. Only clients
@@ -130,6 +142,14 @@ data Content
   | ChatJoined EventId (Maybe ChatId)
     -- ^ Result of a 'NewChat' or 'JoinChat': the chat, or 'Nothing' if Tox
     -- refused.
+  | PushEndpoint PublicKey Text BS.ByteString BS.ByteString (Since 3 Bool)
+    -- ^ Web Push endpoint used by the home to wake a device (device key, URL,
+    -- P-256 public key, auth secret, and whether the home encrypts a preview
+    -- instead of an empty message). An empty URL removes the endpoint.
+  | DeviceInfo PublicKey Text Text Text [HeldAccount]
+    -- ^ Self-description of a device (device key, client, host, operating
+    -- system, and accounts on the client). The host is the phone device name
+    -- or computer hostname.
   | UnknownContent Unrecognised
     -- ^ Content from a newer version, or with a value we don't know. We store
     -- such content and pass it on, but don't understand it.
@@ -137,7 +157,7 @@ data Content
 
 instance HasCodec Content where
   codec = genericCodecWith defaultSumOptions
-    { sumTags = Just ([0 .. 18] <> [64 .. 82])
+    { sumTags = Just ([0 .. 18] <> [64 .. 84])
     , sumLenience = UnknownTags
     }
 
@@ -181,6 +201,8 @@ contentTag = \case
   JoinChat {}       -> 80
   InviteToChat {}   -> 81
   ChatJoined {}     -> 82
+  PushEndpoint {}   -> 83
+  DeviceInfo {}     -> 84
   UnknownContent (Unrecognised t _) -> t
 
 -- | Get the event a mark is about. Marks say that a message was sent or

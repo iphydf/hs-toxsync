@@ -29,7 +29,8 @@ import           System.Random          (initStdGen, uniform)
 import           Network.Tox.C
 import qualified Tox.Share              as Share
 import           Tox.Share              (Share)
-import           Tox.Share.History      (Body (..), Entry (..), Range (..))
+import           Tox.Share.History      (Body (..), Entry (..), Range (..),
+                                         lastTwoDays)
 import qualified Tox.Share.Info         as Info
 import           Tox.Share.Info         (Info (..))
 import qualified Tox.Share.Packet       as Packet
@@ -250,7 +251,7 @@ main = do
             modifyIORef' state (\s -> s { asking = later })
             forM_ due $ \(_, p) -> do
               unixNow <- floor <$> getPOSIXTime
-              apply (\_ -> Share.requestHistory unixNow p)
+              apply (\_ -> Share.requestHistory p (lastTwoDays unixNow))
             apply Share.tick
             threadDelay 5000
             loop

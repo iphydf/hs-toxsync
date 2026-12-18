@@ -6,11 +6,14 @@ module Tox.Share.Stats
   , empty
   , sent
   , received
+  , tick
   , stats
   ) where
 
 import qualified Data.Map.Strict as Map
 import           Data.Maybe      (fromMaybe)
+import           Data.Sequence   (Seq, (|>))
+import qualified Data.Sequence   as Seq
 import           Data.Word       (Word64)
 
 import           Tox.Share.Swarm (FileId)
@@ -26,8 +29,8 @@ data Way = Way
   }
 
 data Direction = Direction
-  { recent :: [(Seconds, Int)]
-    -- ^ Bytes in the last second, newest first.
+  { recent :: Seq (Seconds, Int)
+    -- ^ Bytes in the last second, oldest first.
   , total  :: Word64
   }
 
@@ -52,15 +55,20 @@ received now fid n = onFile fid (\w -> w { down = add now n (down w) })
 
 onFile :: FileId -> (Way -> Way) -> Tally -> Tally
 onFile fid f (Tally t) = Tally (Map.alter (Just . f . fromMaybe (Way none none)) fid t)
-  where none = Direction [] 0
+  where none = Direction Seq.empty 0
 
 add :: Seconds -> Int -> Direction -> Direction
-add now n d = Direction ((now, n) : lastSecond now (recent d)) (total d + fromIntegral n)
+add now n d = Direction (recent d |> (now, n)) (total d + fromIntegral n)
 
-lastSecond :: Seconds -> [(Seconds, Int)] -> [(Seconds, Int)]
-lastSecond now = takeWhile ((> now - 1) . fst)
+-- | Forget what's older than a second.
+tick :: Seconds -> Tally -> Tally
+tick now (Tally t) = Tally (Map.map (\w -> Way (forget (up w)) (forget (down w))) t)
+  where forget d = d { recent = lastSecond now (recent d) }
+
+lastSecond :: Seconds -> Seq (Seconds, Int) -> Seq (Seconds, Int)
+lastSecond now = Seq.dropWhileL ((<= now - 1) . fst)
 
 stats :: Seconds -> FileId -> Tally -> Stats
 stats now fid (Tally t) = maybe (Stats 0 0 0 0) (\w -> Stats (rate (up w)) (rate (down w)) (total (up w)) (total (down w))) (Map.lookup fid t)
   where
-    rate = fromIntegral . sum . map snd . lastSecond now . recent
+    rate = fromIntegral . sum . fmap snd . lastSecond now . recent

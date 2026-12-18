@@ -12,7 +12,7 @@ import qualified Tox.Share              as Share
 import           Tox.Share              (Share)
 import           Tox.Share.History
 import qualified Tox.Share.Packet       as Packet
-import           Tox.Share.Packet       (Channel (..), sha1Info)
+import           Tox.Share.Packet       (Channel (..), historyRange, sha1Info)
 
 -- | Read the file from Bazel's runfiles, or from this package.
 recorded :: IO BS.ByteString
@@ -62,7 +62,7 @@ spec = do
 
   it "asks a peer for the last two days, and gets the messages it sends back" $ do
     let sent = [Entry 17943168530 (BS.replicate 32 1) 7 (Text False (Text.pack "hi")), Entry 17943168520 (BS.replicate 32 2) 8 (Text True (Text.pack "waves"))]
-        (a, asks) = Share.requestHistory 1794316853 B (Share.new 0 1369 (mkStdGen 1))
+        (a, asks) = Share.requestHistory B (lastTwoDays 1794316853) (Share.new 0 1369 (mkStdGen 1))
         b = Share.new 0 1369 (mkStdGen 2)
         (_, seenB) = exchange (A, a) (B, b) asks
         wanted = [r | Share.HistoryWanted A r <- seenB]
@@ -70,3 +70,12 @@ spec = do
     let (b', answer) = Share.answerHistory 0 A (lastTwoDays 1794316853) sent b
         (_, seenA) = exchange (B, b') (A, a) answer
     [es | Share.History B es <- seenA] `shouldBe` [sent]
+
+  it "passes on the latest request of a peer every 2 seconds" $ do
+    let wants now n = Share.receive now A Private (Packet.encode (Packet.Request historyRange (encodeRange (Range n 0))))
+        wanted outs = [newest r | Share.HistoryWanted A r <- outs]
+        (s1, first) = wants 10 1 (Share.new 0 1369 (mkStdGen 1))
+        (s3, more) = foldl (\(s, outs) n -> (outs <>) <$> wants 11 n s) (s1, []) [2 .. 1000]
+        (s4, early) = Share.tick 11.9 s3
+        (s5, late) = Share.tick 12 s4
+    map wanted [first, more, early, late, snd (Share.tick 15 s5)] `shouldBe` [[1], [], [], [1000], []]

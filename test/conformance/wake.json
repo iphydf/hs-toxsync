@@ -1,0 +1,2369 @@
+{
+  "defaults": {
+    "author": "%me",
+    "content": {
+      "received": {
+        "from": null,
+        "kind": "normal",
+        "message": "6869",
+        "sender": ""
+      }
+    },
+    "graph": "$bob",
+    "time": 0
+  },
+  "graphs": {
+    "account": { "account": "%me" },
+    "ann": { "friend": ["%me", "%ann"] },
+    "bob": { "friend": ["%me", "%bob"] },
+    "cat": { "friend": ["%me", "%cat"] },
+    "dan": { "friend": ["%me", "%dan"] },
+    "fay": { "friend": ["%me", "%fay"] },
+    "group": {
+      "group": "abababababababababababababababababababababababababababababababab"
+    }
+  },
+  "keys": {
+    "ann": "0505050505050505050505050505050505050505050505050505050505050505",
+    "bob": "0404040404040404040404040404040404040404040404040404040404040404",
+    "cat": "0606060606060606060606060606060606060606060606060606060606060606",
+    "dan": "0707070707070707070707070707070707070707070707070707070707070707",
+    "eve": "0909090909090909090909090909090909090909090909090909090909090909",
+    "fay": "0808080808080808080808080808080808080808080808080808080808080808",
+    "me": "0101010101010101010101010101010101010101010101010101010101010101",
+    "phone": "0202020202020202020202020202020202020202020202020202020202020202",
+    "tablet": "0303030303030303030303030303030303030303030303030303030303030303"
+  },
+  "pushes": [
+    {
+      "events": [{ "chain": "bob", "count": 1 }],
+      "name": "a message goes out at once",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [{ "at": 0, "recorded": "bob0" }]
+    },
+    {
+      "events": [{ "chain": "bob", "count": 3 }],
+      "in_session": ["%phone"],
+      "name": "a device in a session has 10 seconds to confirm",
+      "pushes": [
+        {
+          "at": 13000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        {
+          "at": 30000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob1"]
+        },
+        { "at": 50000, "chat": "$bob", "device": "%phone", "events": ["@bob2"] }
+      ],
+      "steps": [
+        { "at": 3000, "recorded": "bob0" },
+        { "at": 20000, "recorded": "bob1" },
+        { "at": 32000, "session_ended": "%phone" },
+        { "at": 40000, "recorded": "bob2" }
+      ]
+    },
+    {
+      "events": [{ "chain": "bob", "count": 3 }],
+      "in_session": ["%phone"],
+      "name": "a device that confirms in time gets no push",
+      "pushes": [],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 1000, "recorded": "bob1" },
+        { "at": 2000, "recorded": "bob2" },
+        {
+          "at": 3000,
+          "heads": { "device": "%phone", "graph": "$bob", "heads": ["@bob2"] }
+        }
+      ]
+    },
+    {
+      "events": [{ "chain": "bob", "count": 2 }],
+      "in_session": ["%phone"],
+      "name": "older heads confirm only older events",
+      "pushes": [
+        { "at": 11000, "chat": "$bob", "device": "%phone", "events": ["@bob1"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 1000, "recorded": "bob1" },
+        {
+          "at": 3000,
+          "heads": { "device": "%phone", "graph": "$bob", "heads": ["@bob0"] }
+        }
+      ]
+    },
+    {
+      "events": [
+        { "chain": "bob", "count": 1 },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc42001010101010101010101010101010101010101010101010101010101010101019000009204a473696465",
+          "content": { "notice": { "text": "side" } },
+          "label": "branch"
+        }
+      ],
+      "in_session": ["%phone"],
+      "name": "heads on another branch confirm nothing",
+      "pushes": [
+        { "at": 10000, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 1000, "recorded": "branch" },
+        {
+          "at": 2000,
+          "heads": { "device": "%phone", "graph": "$bob", "heads": ["@branch"] }
+        }
+      ]
+    },
+    {
+      "events": [
+        { "chain": "bob", "count": 1 },
+        { "chain": "ann", "count": 1, "graph": "$ann" }
+      ],
+      "in_session": ["%phone"],
+      "name": "an equal digest confirms a whole chat",
+      "pushes": [
+        { "at": 16000, "chat": "$ann", "device": "%phone", "events": ["@ann0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 1000, "recorded": "ann0" },
+        { "at": 2000, "session_ended": "%phone" },
+        { "at": 6000, "session_started": "%phone" },
+        { "at": 6000, "summary": { "device": "%phone", "store": ["bob"] } }
+      ]
+    },
+    {
+      "events": [{ "chain": "bob", "count": 2 }],
+      "in_session": ["%phone"],
+      "name": "another digest confirms nothing",
+      "pushes": [
+        {
+          "at": 16000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0", "@bob1"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 1000, "recorded": "bob1" },
+        { "at": 2000, "session_ended": "%phone" },
+        { "at": 6000, "session_started": "%phone" },
+        { "at": 6000, "summary": { "device": "%phone", "store": ["bob0"] } },
+        { "at": 7000, "session_ended": "%phone" }
+      ]
+    },
+    {
+      "events": [{ "chain": "group", "count": 2, "graph": "$group" }],
+      "name": "a muted chat makes no pushes",
+      "pushes": [
+        {
+          "at": 5000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group1"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "muted": true, "recorded": "group0" },
+        { "at": 5000, "recorded": "group1" }
+      ]
+    },
+    {
+      "events": [
+        { "chain": "group", "count": 1, "graph": "$group" },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200303030303030303030303030303030303030303030303030303030303030303900000924b929201c420e26bb052cc57faacb595ec4409b91adc65acde3e251109acacc55def68f14ffe92009290c3",
+          "content": {
+            "setting": {
+              "scope": { "conversation": "$group" },
+              "setting": { "mute": { "mentions": true, "until": null } }
+            }
+          },
+          "graph": "$account",
+          "label": "mute"
+        }
+      ],
+      "in_session": ["%phone"],
+      "name": "muting a chat removes its events",
+      "pushes": [],
+      "steps": [
+        { "at": 0, "recorded": "group0" },
+        { "at": 4000, "recorded": "mute" },
+        { "at": 32000, "session_ended": "%phone" }
+      ]
+    },
+    {
+      "answers": ["failed"],
+      "events": [
+        { "chain": "group", "count": 1, "graph": "$group" },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc42003030303030303030303030303030303030303030303030303030303030303039000cd7530924b929201c420e26bb052cc57faacb595ec4409b91adc65acde3e251109acacc55def68f14ffe92009291ce0036ee80c3",
+          "content": {
+            "setting": {
+              "scope": { "conversation": "$group" },
+              "setting": { "mute": { "mentions": true, "until": 3600000 } }
+            }
+          },
+          "graph": "$account",
+          "label": "mute",
+          "time": 30000
+        }
+      ],
+      "name": "muting a chat for an hour removes its events",
+      "pushes": [
+        { "at": 0, "chat": "$group", "device": "%phone", "events": ["@group0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "group0" },
+        { "at": 30000, "recorded": "mute" }
+      ]
+    },
+    {
+      "events": [
+        { "chain": "group", "count": 1, "graph": "$group" },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420030303030303030303030303030303030303030303030303030303030303030390000092479292029200c420abababababababababababababababababababababababababababababababab920cc2",
+          "content": {
+            "want": {
+              "subject": {
+                "chat": {
+                  "group": "abababababababababababababababababababababababababababababababab"
+                }
+              },
+              "value": { "joined": false }
+            }
+          },
+          "graph": "$account",
+          "label": "leave"
+        }
+      ],
+      "in_session": ["%phone"],
+      "name": "leaving a chat removes its events",
+      "pushes": [],
+      "steps": [
+        { "at": 0, "recorded": "group0" },
+        { "at": 4000, "recorded": "leave" }
+      ]
+    },
+    {
+      "events": [
+        { "chain": "group", "count": 1, "graph": "$group" },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc42003030303030303030303030303030303030303030303030303030303030303039000ce0036ee80924b929201c420e26bb052cc57faacb595ec4409b91adc65acde3e251109acacc55def68f14ffe92009291ce0036ee80c3",
+          "content": {
+            "setting": {
+              "scope": { "conversation": "$group" },
+              "setting": { "mute": { "mentions": true, "until": 3600000 } }
+            }
+          },
+          "graph": "$account",
+          "label": "over",
+          "time": 3600000
+        },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200303030303030303030303030303030303030303030303030303030303030303900000924b929201c420e26bb052cc57faacb595ec4409b91adc65acde3e251109acacc55def68f14ffe92019101",
+          "content": {
+            "setting": {
+              "scope": { "conversation": "$group" },
+              "setting": { "picture_format": "qoi" }
+            }
+          },
+          "graph": "$account",
+          "label": "pictures"
+        },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420030303030303030303030303030303030303030303030303030303030303030390000092479292029200c420abababababababababababababababababababababababababababababababab9200a9426f6f6b20636c7562",
+          "content": {
+            "want": {
+              "subject": {
+                "chat": {
+                  "group": "abababababababababababababababababababababababababababababababab"
+                }
+              },
+              "value": { "name": "Book club" }
+            }
+          },
+          "graph": "$account",
+          "label": "rename"
+        }
+      ],
+      "in_session": ["%phone"],
+      "name": "other settings and wishes remove nothing",
+      "pushes": [
+        {
+          "at": 10000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group0"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "group0" },
+        { "at": 1000, "recorded": "over" },
+        { "at": 2000, "recorded": "pictures" },
+        { "at": 3000, "recorded": "rename" }
+      ]
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c420e26bb052cc57faacb595ec4409b91adc65acde3e251109acacc55def68f14ffec4200101010101010101010101010101010101010101010101010101010101010101900000920a94c4200505050505050505050505050505050505050505050505050505050505050505a3416e6ec402686900",
+          "content": {
+            "received_privately": {
+              "from": "%ann",
+              "kind": "normal",
+              "message": "6869",
+              "sender": "Ann"
+            }
+          },
+          "graph": "$group",
+          "label": "private"
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4200101010101010101010101010101010101010101010101010101010101010101900000920596a090a5612e74787401c390",
+          "content": {
+            "file": {
+              "blob": null,
+              "file_id": null,
+              "incoming": true,
+              "name": "a.txt",
+              "sender": "",
+              "size": 1
+            }
+          },
+          "label": "file"
+        },
+        { "after": "file", "chain": "bob", "count": 1 },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c4207f0866543bd1d4d3385fe13ff7b1e1298b77a250957a172663e2f24ab54dd9c40200920596a090a5612e74787401c290",
+          "content": {
+            "file": {
+              "blob": null,
+              "file_id": null,
+              "incoming": false,
+              "name": "a.txt",
+              "sender": "",
+              "size": 1
+            }
+          },
+          "label": "ours",
+          "parents": ["@bob0"]
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c420ea63020f10f2e353d7c8fea1a5ad81fc69bce3e27c4ae8d6c5a87c9be9e483dc0300920893a0c2c2",
+          "content": {
+            "call": { "incoming": false, "sender": "", "video": false }
+          },
+          "label": "calling",
+          "parents": ["@ours"]
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c42039918e4f11568124d620ba606aac9471e4e2d290e5c284b384aaa4f7aee091c00400920193a0c402686900",
+          "content": {
+            "send": { "kind": "normal", "message": "6869", "sender": "" }
+          },
+          "label": "send",
+          "parents": ["@calling"]
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c420e72b08da92f9997dfdf8949683eedc810a7b660b35f304ec50c717762682c42305009202c420e72b08da92f9997dfdf8949683eedc810a7b660b35f304ec50c717762682c423",
+          "content": { "sent": { "intent": "@send" } },
+          "label": "sent",
+          "parents": ["@send"]
+        }
+      ],
+      "name": "what others send is pushed, and what we do isn't",
+      "pushes": [
+        {
+          "at": 0,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@private"]
+        },
+        {
+          "at": 100000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@file"]
+        },
+        {
+          "at": 150000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "private" },
+        { "at": 100000, "recorded": "file" },
+        { "at": 150000, "recorded": "bob0" },
+        { "at": 200000, "recorded": "ours" },
+        { "at": 300000, "recorded": "calling" },
+        { "at": 400000, "recorded": "send" },
+        { "at": 500000, "recorded": "sent" }
+      ]
+    },
+    {
+      "events": [
+        { "chain": "bob", "count": 1 },
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924293c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4203f7a93a26fefd119063cc4680d13634e0d7712224dab75741fa0fcaebc0b6f6300",
+          "content": {
+            "read_up_to": { "event": "@bob0", "graph": "$bob", "rank": 0 }
+          },
+          "graph": "$account",
+          "label": "read"
+        }
+      ],
+      "name": "reading in the home in time makes no push",
+      "pushes": [],
+      "steps": [
+        { "at": 0, "used": "%me" },
+        { "at": 60000, "recorded": "bob0" },
+        { "at": 64000, "recorded": "read" }
+      ]
+    },
+    {
+      "events": [
+        { "chain": "bob", "count": 1 },
+        { "chain": "ann", "count": 1, "graph": "$ann" }
+      ],
+      "name": "the user stays active for 5 minutes",
+      "pushes": [
+        {
+          "at": 300000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        {
+          "at": 310000,
+          "chat": "$ann",
+          "device": "%phone",
+          "events": ["@ann0"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "used": "%me" },
+        { "at": 290000, "recorded": "bob0" },
+        { "at": 310000, "recorded": "ann0" }
+      ]
+    },
+    {
+      "events": [
+        { "chain": "bob", "count": 3 },
+        { "chain": "ann", "count": 1, "graph": "$ann" },
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924293c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4200ea7cfb132ee3930441536da5884e015a25f13aa4e1eba8a54523ca42fc162e701",
+          "content": {
+            "read_up_to": { "event": "@bob1", "graph": "$bob", "rank": 1 }
+          },
+          "graph": "$account",
+          "label": "read"
+        }
+      ],
+      "name": "reading leaves newer messages and other chats",
+      "pushes": [
+        {
+          "at": 73000,
+          "chat": "$ann",
+          "device": "%phone",
+          "events": ["@ann0"]
+        },
+        { "at": 78000, "chat": "$bob", "device": "%phone", "events": ["@bob2"] }
+      ],
+      "steps": [
+        { "at": 0, "used": "%me" },
+        { "at": 60000, "recorded": "bob0" },
+        { "at": 61000, "recorded": "bob1" },
+        { "at": 62000, "recorded": "bob2" },
+        { "at": 63000, "recorded": "ann0" },
+        { "at": 65000, "recorded": "read" }
+      ]
+    },
+    {
+      "events": [
+        {
+          "author": "%phone",
+          "bytes": "920396c4200a1145b7b20ed7e20e0ed22f49b9a4bf8bb6d3842fe0b2272f653ab9bdcb2892c4200202020202020202020202020202020202020202020202020202020202020202900000920193a0c402686900",
+          "content": {
+            "send": { "kind": "normal", "message": "6869", "sender": "" }
+          },
+          "graph": "$ann",
+          "label": "send"
+        },
+        { "chain": "bob", "count": 1 }
+      ],
+      "in_session": ["%phone"],
+      "name": "a device isn't active elsewhere because of itself",
+      "pushes": [
+        { "at": 3000, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "send" },
+        { "at": 1000, "session_ended": "%phone" },
+        { "at": 3000, "recorded": "bob0" }
+      ]
+    },
+    {
+      "events": [
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200303030303030303030303030303030303030303030303030303030303030303900000925495c4200303030303030303030303030303030303030303030303030303030303030303a161a168a16f90",
+          "content": {
+            "device_info": {
+              "accounts": [],
+              "app": "a",
+              "device": "%tablet",
+              "host": "h",
+              "os": "o"
+            }
+          },
+          "graph": "$account",
+          "label": "info"
+        },
+        { "chain": "bob", "count": 1 }
+      ],
+      "name": "devices also write events without the user",
+      "pushes": [
+        { "at": 5000, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "info" },
+        { "at": 5000, "recorded": "bob0" }
+      ]
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4200101010101010101010101010101010101010101010101010101010101010101900000920893a3426f62c3c2",
+          "content": {
+            "call": { "incoming": true, "sender": "Bob", "video": false }
+          },
+          "label": "call"
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac720100920993c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac7290c2",
+          "content": {
+            "call_ended": {
+              "call": "@call",
+              "declined": false,
+              "duration": null
+            }
+          },
+          "label": "ended",
+          "parents": ["@call"]
+        }
+      ],
+      "name": "a call that rings for long is one push",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@call"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "call" },
+        { "at": 30000, "recorded": "ended" }
+      ]
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4200101010101010101010101010101010101010101010101010101010101010101900000920893a3426f62c3c2",
+          "content": {
+            "call": { "incoming": true, "sender": "Bob", "video": false }
+          },
+          "label": "call"
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac720100920993c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac7290c2",
+          "content": {
+            "call_ended": {
+              "call": "@call",
+              "declined": false,
+              "duration": null
+            }
+          },
+          "label": "ended",
+          "parents": ["@call"]
+        }
+      ],
+      "in_session": ["%phone"],
+      "name": "a call that ends before its push is a missed call",
+      "pushes": [
+        {
+          "at": 10000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@ended"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "call" },
+        { "at": 6000, "recorded": "ended" },
+        { "at": 32000, "session_ended": "%phone" }
+      ]
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4200101010101010101010101010101010101010101010101010101010101010101900000920893a3426f62c3c2",
+          "content": {
+            "call": { "incoming": true, "sender": "Bob", "video": false }
+          },
+          "label": "call"
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac720100920993c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac7291cdd2f0c2",
+          "content": {
+            "call_ended": {
+              "call": "@call",
+              "declined": false,
+              "duration": 54000
+            }
+          },
+          "label": "ended",
+          "parents": ["@call"]
+        }
+      ],
+      "in_session": ["%phone"],
+      "name": "a call that is answered makes no push",
+      "pushes": [],
+      "steps": [
+        { "at": 0, "recorded": "call" },
+        { "answered": "@call", "at": 6000 },
+        { "at": 60000, "recorded": "ended" },
+        { "at": 61000, "session_ended": "%phone" }
+      ]
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4200101010101010101010101010101010101010101010101010101010101010101900000920893a3426f62c3c2",
+          "content": {
+            "call": { "incoming": true, "sender": "Bob", "video": false }
+          },
+          "label": "call"
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac720100920993c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac7290c3",
+          "content": {
+            "call_ended": {
+              "call": "@call",
+              "declined": true,
+              "duration": null
+            }
+          },
+          "label": "ended",
+          "parents": ["@call"]
+        }
+      ],
+      "in_session": ["%phone"],
+      "name": "a call that is declined makes no push",
+      "pushes": [],
+      "steps": [
+        { "at": 0, "recorded": "call" },
+        { "at": 6000, "recorded": "ended" },
+        { "at": 32000, "session_ended": "%phone" }
+      ]
+    },
+    {
+      "answers": ["failed"],
+      "events": [
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4200101010101010101010101010101010101010101010101010101010101010101900000920893a3426f62c3c2",
+          "content": {
+            "call": { "incoming": true, "sender": "Bob", "video": false }
+          },
+          "label": "call"
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac720100920993c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac7291cd03e8c2",
+          "content": {
+            "call_ended": {
+              "call": "@call",
+              "declined": false,
+              "duration": 1000
+            }
+          },
+          "label": "ended",
+          "parents": ["@call"]
+        }
+      ],
+      "name": "a call that was answered isn't a missed call",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@call"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "call" },
+        { "at": 6000, "recorded": "ended" }
+      ]
+    },
+    {
+      "events": [
+        { "chain": "bob", "count": 2 },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c4200ea7cfb132ee3930441536da5884e015a25f13aa4e1eba8a54523ca42fc162e70200920893a3426f62c3c2",
+          "content": {
+            "call": { "incoming": true, "sender": "Bob", "video": false }
+          },
+          "label": "call",
+          "parents": ["@bob1"]
+        }
+      ],
+      "name": "a call doesn't wait for the messages in its chat",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        {
+          "at": 5000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob1", "@call"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 2000, "recorded": "bob1" },
+        { "at": 3000, "recorded": "call" }
+      ]
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4200101010101010101010101010101010101010101010101010101010101010101900000920893a3426f62c3c2",
+          "content": {
+            "call": { "incoming": true, "sender": "Bob", "video": false }
+          },
+          "label": "one"
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac720100920993c4206dc7eeab6cd05d0bfbbdfb3c8cc3bf4808d810dbbcf1ede3a3c5e574ffa9ac7290c2",
+          "content": {
+            "call_ended": {
+              "call": "@one",
+              "declined": false,
+              "duration": null
+            }
+          },
+          "label": "ended_one",
+          "parents": ["@one"]
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c420f1de81da0510b7a6c6f586461f82863784cc763ab0def8fdb088ed5ae520b5500200920893a3426f62c3c2",
+          "content": {
+            "call": { "incoming": true, "sender": "Bob", "video": false }
+          },
+          "label": "two",
+          "parents": ["@ended_one"]
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c420fd7ae5e0d78082a965921a425ea1cfd174d2807baf604e47a608510106a05c710300920993c420fd7ae5e0d78082a965921a425ea1cfd174d2807baf604e47a608510106a05c7190c2",
+          "content": {
+            "call_ended": {
+              "call": "@two",
+              "declined": false,
+              "duration": null
+            }
+          },
+          "label": "ended_two",
+          "parents": ["@two"]
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c420b4627a673137c14cf150078fff7771ef181c5d1a69bf07f1efbfd0bf8e5c5f8c0400920893a3426f62c3c2",
+          "content": {
+            "call": { "incoming": true, "sender": "Bob", "video": false }
+          },
+          "label": "three",
+          "parents": ["@ended_two"]
+        },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc420010101010101010101010101010101010101010101010101010101010101010191c420d9bb08b8c91b24ce10af254c7c35bfbec1dcce7eebfbf4a419208358e71c5a270500920993c420d9bb08b8c91b24ce10af254c7c35bfbec1dcce7eebfbf4a419208358e71c5a2790c2",
+          "content": {
+            "call_ended": {
+              "call": "@three",
+              "declined": false,
+              "duration": null
+            }
+          },
+          "label": "ended_three",
+          "parents": ["@three"]
+        }
+      ],
+      "name": "calls wait for earlier calls",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@one"] },
+        { "at": 10000, "chat": "$bob", "device": "%phone", "events": ["@two"] },
+        {
+          "at": 20000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@ended_three"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "one" },
+        { "at": 4000, "recorded": "ended_one" },
+        { "at": 8000, "recorded": "two" },
+        { "at": 12000, "recorded": "ended_two" },
+        { "at": 16000, "recorded": "three" },
+        { "at": 20000, "recorded": "ended_three" }
+      ]
+    },
+    {
+      "answers": ["failed"],
+      "events": [
+        { "chain": "ann", "count": 1, "graph": "$ann" },
+        {
+          "bytes": "920396c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4200101010101010101010101010101010101010101010101010101010101010101900000920893a3426f62c3c2",
+          "content": {
+            "call": { "incoming": true, "sender": "Bob", "video": false }
+          },
+          "label": "call"
+        }
+      ],
+      "name": "calls go before older messages",
+      "pushes": [
+        { "at": 0, "chat": "$ann", "device": "%phone", "events": ["@ann0"] },
+        {
+          "at": 60000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@call"]
+        },
+        { "at": 65000, "chat": "$ann", "device": "%phone", "events": ["@ann0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "ann0" },
+        { "at": 10000, "recorded": "call" }
+      ]
+    },
+    {
+      "answers": ["failed"],
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924392c4200909090909090909090909090909090909090909090909090909090909090909a84974277320457665",
+          "content": {
+            "friend_request": { "message": "It's Eve", "pk": "%eve" }
+          },
+          "graph": "$account",
+          "label": "request"
+        },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420030303030303030303030303030303030303030303030303030303030303030391c42048151b898b3b6a65831540756f5ccb154fc9fb9db0e50635af84b42280972ced0100924093c42009090909090909090909090909090909090909090909090909090909090909099090",
+          "content": {
+            "want_friend": {
+              "nospam": null,
+              "pk": "%eve",
+              "request_message": null
+            }
+          },
+          "graph": "$account",
+          "label": "answer",
+          "parents": ["@request"]
+        }
+      ],
+      "name": "accepting a friend request removes it",
+      "pushes": [
+        {
+          "at": 0,
+          "chat": "$account",
+          "device": "%phone",
+          "events": ["@request"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "request" },
+        { "at": 30000, "recorded": "answer" }
+      ]
+    },
+    {
+      "answers": ["failed"],
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924392c4200909090909090909090909090909090909090909090909090909090909090909a84974277320457665",
+          "content": {
+            "friend_request": { "message": "It's Eve", "pk": "%eve" }
+          },
+          "graph": "$account",
+          "label": "request"
+        },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420030303030303030303030303030303030303030303030303030303030303030391c42048151b898b3b6a65831540756f5ccb154fc9fb9db0e50635af84b42280972ced01009241c4200909090909090909090909090909090909090909090909090909090909090909",
+          "content": { "unwant_friend": { "pk": "%eve" } },
+          "graph": "$account",
+          "label": "answer",
+          "parents": ["@request"]
+        }
+      ],
+      "name": "declining a friend request removes it",
+      "pushes": [
+        {
+          "at": 0,
+          "chat": "$account",
+          "device": "%phone",
+          "events": ["@request"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "request" },
+        { "at": 30000, "recorded": "answer" }
+      ]
+    },
+    {
+      "answers": ["failed"],
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924392c4200909090909090909090909090909090909090909090909090909090909090909a84974277320457665",
+          "content": {
+            "friend_request": { "message": "It's Eve", "pk": "%eve" }
+          },
+          "graph": "$account",
+          "label": "request"
+        },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420030303030303030303030303030303030303030303030303030303030303030391c42048151b898b3b6a65831540756f5ccb154fc9fb9db0e50635af84b42280972ced01009241c4200808080808080808080808080808080808080808080808080808080808080808",
+          "content": { "unwant_friend": { "pk": "%fay" } },
+          "graph": "$account",
+          "label": "answer",
+          "parents": ["@request"]
+        }
+      ],
+      "name": "declining someone else removes nothing",
+      "pushes": [
+        {
+          "at": 0,
+          "chat": "$account",
+          "device": "%phone",
+          "events": ["@request"]
+        },
+        {
+          "at": 60000,
+          "chat": "$account",
+          "device": "%phone",
+          "events": ["@request"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "request" },
+        { "at": 30000, "recorded": "answer" }
+      ]
+    },
+    {
+      "answers": ["failed"],
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924894c420040404040404040404040404040404040404040404040404040404040404040400a9426f6f6b20636c7562c40100",
+          "content": {
+            "chat_invite": {
+              "from": "%bob",
+              "invite": "00",
+              "kind": "group",
+              "name": "Book club"
+            }
+          },
+          "graph": "$account",
+          "label": "invite"
+        },
+        { "chain": "bob", "count": 1 },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200303030303030303030303030303030303030303030303030303030303030303900000924293c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4203f7a93a26fefd119063cc4680d13634e0d7712224dab75741fa0fcaebc0b6f6300",
+          "content": {
+            "read_up_to": { "event": "@bob0", "graph": "$bob", "rank": 0 }
+          },
+          "graph": "$account",
+          "label": "read"
+        }
+      ],
+      "name": "reading the chat doesn't answer an invite",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@invite"] },
+        {
+          "at": 60000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@invite"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "invite" },
+        { "at": 1000, "recorded": "bob0" },
+        { "at": 30000, "recorded": "read" }
+      ]
+    },
+    {
+      "answers": ["failed"],
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924894c420040404040404040404040404040404040404040404040404040404040404040400a9426f6f6b20636c7562c40100",
+          "content": {
+            "chat_invite": {
+              "from": "%bob",
+              "invite": "00",
+              "kind": "group",
+              "name": "Book club"
+            }
+          },
+          "graph": "$account",
+          "label": "invite"
+        },
+        { "chain": "bob", "count": 1 },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc420030303030303030303030303030303030303030303030303030303030303030391c42098470023eccee63bac069a4490eb95fbccecdeb0d8c0c5d199710da94bc16ec00100924993c42098470023eccee63bac069a4490eb95fbccecdeb0d8c0c5d199710da94bc16ec0c290",
+          "content": {
+            "answer_invite": {
+              "invite": "@invite",
+              "join": false,
+              "password": null
+            }
+          },
+          "graph": "$account",
+          "label": "answer",
+          "parents": ["@invite"]
+        }
+      ],
+      "name": "answering an invite removes it",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@invite"] },
+        { "at": 60000, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "invite" },
+        { "at": 1000, "recorded": "bob0" },
+        { "at": 30000, "recorded": "answer" }
+      ]
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924894c420040404040404040404040404040404040404040404040404040404040404040400a9426f6f6b20636c7562c40100",
+          "content": {
+            "chat_invite": {
+              "from": "%bob",
+              "invite": "00",
+              "kind": "group",
+              "name": "Book club"
+            }
+          },
+          "graph": "$account",
+          "label": "invite"
+        },
+        { "chain": "bob", "count": 1 }
+      ],
+      "in_session": ["%phone"],
+      "name": "the chat doesn't confirm an invite",
+      "pushes": [
+        {
+          "at": 10000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@invite"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "invite" },
+        { "at": 1000, "recorded": "bob0" },
+        {
+          "at": 2000,
+          "heads": { "device": "%phone", "graph": "$bob", "heads": ["@bob0"] }
+        }
+      ]
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924894c420040404040404040404040404040404040404040404040404040404040404040400a9426f6f6b20636c7562c40100",
+          "content": {
+            "chat_invite": {
+              "from": "%bob",
+              "invite": "00",
+              "kind": "group",
+              "name": "Book club"
+            }
+          },
+          "graph": "$account",
+          "label": "invite"
+        },
+        { "chain": "bob", "count": 1 }
+      ],
+      "in_session": ["%phone"],
+      "name": "the account confirms an invite",
+      "pushes": [
+        { "at": 11000, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "invite" },
+        { "at": 1000, "recorded": "bob0" },
+        {
+          "at": 2000,
+          "heads": {
+            "device": "%phone",
+            "graph": "$account",
+            "heads": ["@invite"]
+          }
+        }
+      ]
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924894c420040404040404040404040404040404040404040404040404040404040404040400a9426f6f6b20636c7562c40100",
+          "content": {
+            "chat_invite": {
+              "from": "%bob",
+              "invite": "00",
+              "kind": "group",
+              "name": "Book club"
+            }
+          },
+          "graph": "$account",
+          "label": "invite"
+        }
+      ],
+      "name": "an invite from a muted friend makes no push",
+      "pushes": [],
+      "steps": [{ "at": 0, "muted": true, "recorded": "invite" }]
+    },
+    {
+      "events": [
+        { "chain": "bob", "count": 1 },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc42003030303030303030303030303030303030303030303030303030303030303039000009241c4200404040404040404040404040404040404040404040404040404040404040404",
+          "content": { "unwant_friend": { "pk": "%bob" } },
+          "graph": "$account",
+          "label": "remove"
+        }
+      ],
+      "in_session": ["%phone"],
+      "name": "removing a friend removes the chat",
+      "pushes": [],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 4000, "recorded": "remove" }
+      ]
+    },
+    {
+      "events": [
+        {
+          "chain": "requests",
+          "content": { "friend_request": { "message": "hi", "pk": "%eve" } },
+          "count": 10,
+          "graph": "$account"
+        }
+      ],
+      "name": "many friend requests wait longer than friends",
+      "pushes": [
+        {
+          "at": 0,
+          "chat": "$account",
+          "device": "%phone",
+          "events": ["@requests0"]
+        },
+        {
+          "at": 30000,
+          "chat": "$account",
+          "device": "%phone",
+          "events": ["@requests1"]
+        },
+        {
+          "at": 60000,
+          "chat": "$account",
+          "device": "%phone",
+          "events": ["@requests2"]
+        },
+        {
+          "at": 100000,
+          "chat": "$account",
+          "device": "%phone",
+          "events": ["@requests3"]
+        },
+        {
+          "at": 180000,
+          "chat": "$account",
+          "device": "%phone",
+          "events": ["@requests4", "@requests5", "@requests6"]
+        },
+        {
+          "at": 340000,
+          "chat": "$account",
+          "device": "%phone",
+          "events": ["@requests7", "@requests8", "@requests9"]
+        }
+      ],
+      "steps": [{ "at": 0, "every": 30000, "recorded": "requests" }]
+    },
+    {
+      "events": [{ "chain": "group", "count": 32, "graph": "$group" }],
+      "name": "a busy group waits up to 15 minutes",
+      "pushes": [
+        {
+          "at": 0,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group0"]
+        },
+        {
+          "at": 120000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group1"]
+        },
+        {
+          "at": 240000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group2"]
+        },
+        {
+          "at": 360000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group3"]
+        },
+        {
+          "at": 480000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group4"]
+        },
+        {
+          "at": 640000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group5"]
+        },
+        {
+          "at": 960000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group6", "@group7", "@group8"]
+        },
+        {
+          "at": 1600000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group9", "@group10", "@group11", "@group12", "@group13"]
+        },
+        {
+          "at": 2500000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": [
+            "@group14",
+            "@group15",
+            "@group16",
+            "@group17",
+            "@group18",
+            "@group19",
+            "@group20"
+          ]
+        },
+        {
+          "at": 3400000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": [
+            "@group21",
+            "@group22",
+            "@group23",
+            "@group24",
+            "@group25",
+            "@group26",
+            "@group27",
+            "@group28"
+          ]
+        },
+        {
+          "at": 4300000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group29", "@group30", "@group31"]
+        }
+      ],
+      "steps": [{ "at": 0, "every": 120000, "recorded": "group" }]
+    },
+    {
+      "events": [
+        { "chain": "group", "count": 3, "graph": "$group" },
+        { "chain": "bob", "count": 1 }
+      ],
+      "name": "a busy group doesn't hold up a friend",
+      "pushes": [
+        {
+          "at": 0,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group0"]
+        },
+        {
+          "at": 10000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group1"]
+        },
+        {
+          "at": 20000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        {
+          "at": 30000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group2"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "group0" },
+        { "at": 5000, "recorded": "group1" },
+        { "at": 15000, "recorded": "group2" },
+        { "at": 20000, "recorded": "bob0" }
+      ]
+    },
+    {
+      "events": [
+        { "chain": "group", "count": 25, "graph": "$group" },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200303030303030303030303030303030303030303030303030303030303030303900000924293c420e26bb052cc57faacb595ec4409b91adc65acde3e251109acacc55def68f14ffec420944011e8b21758fb688ebee5559d3a2c75440f39b166b7808f5f35570b592ed30f",
+          "content": {
+            "read_up_to": { "event": "@group15", "graph": "$group", "rank": 15 }
+          },
+          "graph": "$account",
+          "label": "read"
+        }
+      ],
+      "name": "reading a busy group starts again",
+      "pushes": [
+        {
+          "at": 0,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group0"]
+        },
+        {
+          "at": 10000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group1"]
+        },
+        {
+          "at": 30000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group2", "@group3"]
+        },
+        {
+          "at": 70000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group4", "@group5", "@group6", "@group7"]
+        },
+        {
+          "at": 150000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": [
+            "@group8",
+            "@group9",
+            "@group10",
+            "@group11",
+            "@group12",
+            "@group13",
+            "@group14",
+            "@group15"
+          ]
+        },
+        {
+          "at": 175000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group16", "@group17"]
+        },
+        {
+          "at": 190000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group18", "@group19"]
+        },
+        {
+          "at": 210000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group20", "@group21"]
+        },
+        {
+          "at": 250000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group22", "@group23", "@group24"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "every": 10000, "recorded": "group" },
+        { "at": 165000, "recorded": "read" }
+      ]
+    },
+    {
+      "events": [{ "chain": "group", "count": 20, "graph": "$group" }],
+      "name": "confirming a busy group starts again",
+      "pushes": [
+        {
+          "at": 0,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group0"]
+        },
+        {
+          "at": 10000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group1"]
+        },
+        {
+          "at": 30000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group2", "@group3"]
+        },
+        {
+          "at": 70000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group4", "@group5", "@group6", "@group7"]
+        },
+        {
+          "at": 160000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group15", "@group16"]
+        },
+        {
+          "at": 180000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group17", "@group18"]
+        },
+        {
+          "at": 200000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group19"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "every": 10000, "recorded": "group" },
+        { "at": 145000, "session_started": "%phone" },
+        {
+          "at": 147000,
+          "heads": {
+            "device": "%phone",
+            "graph": "$group",
+            "heads": ["@group14"]
+          }
+        },
+        { "at": 180000, "session_ended": "%phone" }
+      ]
+    },
+    {
+      "events": [{ "chain": "bob", "count": 15 }],
+      "name": "a friend waits up to a minute",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        {
+          "at": 20000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob1"]
+        },
+        {
+          "at": 40000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob2"]
+        },
+        {
+          "at": 80000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob3", "@bob4"]
+        },
+        {
+          "at": 140000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob5", "@bob6", "@bob7"]
+        },
+        {
+          "at": 200000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob8", "@bob9", "@bob10"]
+        },
+        {
+          "at": 260000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob11", "@bob12", "@bob13"]
+        },
+        {
+          "at": 320000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob14"]
+        }
+      ],
+      "steps": [{ "at": 0, "every": 20000, "recorded": "bob" }]
+    },
+    {
+      "answers": ["failed"],
+      "events": [{ "chain": "group", "count": 130, "graph": "$group" }],
+      "name": "a chat keeps its 128 newest events",
+      "pushes": [
+        {
+          "at": 0,
+          "chat": "$group",
+          "device": "%phone",
+          "events": ["@group0"]
+        },
+        {
+          "at": 60000,
+          "chat": "$group",
+          "device": "%phone",
+          "events": [
+            "@group2",
+            "@group3",
+            "@group4",
+            "@group5",
+            "@group6",
+            "@group7",
+            "@group8",
+            "@group9",
+            "@group10",
+            "@group11",
+            "@group12",
+            "@group13",
+            "@group14",
+            "@group15",
+            "@group16",
+            "@group17",
+            "@group18",
+            "@group19",
+            "@group20",
+            "@group21",
+            "@group22",
+            "@group23",
+            "@group24",
+            "@group25",
+            "@group26",
+            "@group27",
+            "@group28",
+            "@group29",
+            "@group30",
+            "@group31",
+            "@group32",
+            "@group33",
+            "@group34",
+            "@group35",
+            "@group36",
+            "@group37",
+            "@group38",
+            "@group39",
+            "@group40",
+            "@group41",
+            "@group42",
+            "@group43",
+            "@group44",
+            "@group45",
+            "@group46",
+            "@group47",
+            "@group48",
+            "@group49",
+            "@group50",
+            "@group51",
+            "@group52",
+            "@group53",
+            "@group54",
+            "@group55",
+            "@group56",
+            "@group57",
+            "@group58",
+            "@group59",
+            "@group60",
+            "@group61",
+            "@group62",
+            "@group63",
+            "@group64",
+            "@group65",
+            "@group66",
+            "@group67",
+            "@group68",
+            "@group69",
+            "@group70",
+            "@group71",
+            "@group72",
+            "@group73",
+            "@group74",
+            "@group75",
+            "@group76",
+            "@group77",
+            "@group78",
+            "@group79",
+            "@group80",
+            "@group81",
+            "@group82",
+            "@group83",
+            "@group84",
+            "@group85",
+            "@group86",
+            "@group87",
+            "@group88",
+            "@group89",
+            "@group90",
+            "@group91",
+            "@group92",
+            "@group93",
+            "@group94",
+            "@group95",
+            "@group96",
+            "@group97",
+            "@group98",
+            "@group99",
+            "@group100",
+            "@group101",
+            "@group102",
+            "@group103",
+            "@group104",
+            "@group105",
+            "@group106",
+            "@group107",
+            "@group108",
+            "@group109",
+            "@group110",
+            "@group111",
+            "@group112",
+            "@group113",
+            "@group114",
+            "@group115",
+            "@group116",
+            "@group117",
+            "@group118",
+            "@group119",
+            "@group120",
+            "@group121",
+            "@group122",
+            "@group123",
+            "@group124",
+            "@group125",
+            "@group126",
+            "@group127",
+            "@group128",
+            "@group129"
+          ]
+        }
+      ],
+      "steps": [{ "at": 0, "every": 250, "recorded": "group" }]
+    },
+    {
+      "answers": ["failed"],
+      "events": [
+        { "chain": "ann", "count": 2, "graph": "$ann" },
+        { "chain": "bob", "count": 1 },
+        { "chain": "cat", "count": 1, "graph": "$cat" },
+        { "chain": "dan", "count": 1, "graph": "$dan" },
+        { "chain": "fay", "count": 1, "graph": "$fay" }
+      ],
+      "name": "waiting chats go out one after the other",
+      "pushes": [
+        { "at": 0, "chat": "$ann", "device": "%phone", "events": ["@ann0"] },
+        {
+          "at": 60000,
+          "chat": "$ann",
+          "device": "%phone",
+          "events": ["@ann0", "@ann1"]
+        },
+        {
+          "at": 65000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        {
+          "at": 70000,
+          "chat": "$cat",
+          "device": "%phone",
+          "events": ["@cat0"]
+        },
+        {
+          "at": 75000,
+          "chat": "$dan",
+          "device": "%phone",
+          "events": ["@dan0"]
+        },
+        { "at": 80000, "chat": "$fay", "device": "%phone", "events": ["@fay0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "ann0" },
+        { "at": 10000, "recorded": "bob0" },
+        { "at": 20000, "recorded": "cat0" },
+        { "at": 30000, "recorded": "dan0" },
+        { "at": 40000, "recorded": "fay0" },
+        { "at": 45000, "recorded": "ann1" }
+      ]
+    },
+    {
+      "answers": [
+        "failed",
+        "failed",
+        "failed",
+        "failed",
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "events": [
+        { "chain": "ann", "count": 1, "graph": "$ann" },
+        { "chain": "bob", "count": 1 }
+      ],
+      "name": "the tries become rarer",
+      "pushes": [
+        { "at": 0, "chat": "$ann", "device": "%phone", "events": ["@ann0"] },
+        {
+          "at": 60000,
+          "chat": "$ann",
+          "device": "%phone",
+          "events": ["@ann0"]
+        },
+        {
+          "at": 180000,
+          "chat": "$ann",
+          "device": "%phone",
+          "events": ["@ann0"]
+        },
+        {
+          "at": 420000,
+          "chat": "$ann",
+          "device": "%phone",
+          "events": ["@ann0"]
+        },
+        {
+          "at": 900000,
+          "chat": "$ann",
+          "device": "%phone",
+          "events": ["@ann0"]
+        },
+        {
+          "at": 1800000,
+          "chat": "$ann",
+          "device": "%phone",
+          "events": ["@ann0"]
+        },
+        {
+          "at": 2700000,
+          "chat": "$ann",
+          "device": "%phone",
+          "events": ["@ann0"]
+        },
+        {
+          "at": 3600000,
+          "chat": "$ann",
+          "device": "%phone",
+          "events": ["@ann0"]
+        },
+        {
+          "at": 3605000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "ann0" },
+        { "at": 1000000, "recorded": "bob0" }
+      ]
+    },
+    {
+      "answers": ["failed", "failed", "accepted", "failed"],
+      "events": [{ "chain": "bob", "count": 2 }],
+      "name": "a push that goes through ends the failures",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        {
+          "at": 60000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        {
+          "at": 180000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        {
+          "at": 1000000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob1"]
+        },
+        {
+          "at": 1060000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob1"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 1000000, "recorded": "bob1" }
+      ]
+    },
+    {
+      "answers": [{ "failed": 900000 }],
+      "events": [
+        { "chain": "ann", "count": 1, "graph": "$ann" },
+        { "chain": "bob", "count": 1 }
+      ],
+      "name": "the push service says when to come back",
+      "pushes": [
+        { "at": 0, "chat": "$ann", "device": "%phone", "events": ["@ann0"] },
+        {
+          "at": 900000,
+          "chat": "$ann",
+          "device": "%phone",
+          "events": ["@ann0"]
+        },
+        {
+          "at": 905000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "ann0" },
+        { "at": 100000, "recorded": "bob0" }
+      ]
+    },
+    {
+      "answers": ["failed", "failed", { "failed": 30000 }, { "failed": 0 }],
+      "events": [{ "chain": "bob", "count": 1 }],
+      "name": "the push service can ask for less, but not for no pause",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        {
+          "at": 60000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        {
+          "at": 180000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        {
+          "at": 210000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        {
+          "at": 215000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        }
+      ],
+      "steps": [{ "at": 0, "recorded": "bob0" }]
+    },
+    {
+      "answers": [{ "failed": 864000000 }],
+      "events": [
+        { "chain": "ann", "count": 1, "graph": "$ann" },
+        { "chain": "bob", "count": 1 }
+      ],
+      "name": "no device waits longer than a day",
+      "pushes": [
+        { "at": 0, "chat": "$ann", "device": "%phone", "events": ["@ann0"] },
+        {
+          "at": 86500000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "ann0" },
+        { "at": 86500000, "recorded": "bob0" }
+      ]
+    },
+    {
+      "answers": [
+        { "failed": 43200000 },
+        { "failed": 43100000 },
+        { "failed": 200000 }
+      ],
+      "events": [{ "chain": "bob", "count": 1 }],
+      "name": "events are too old after a day",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        {
+          "at": 43200000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        {
+          "at": 86300000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        }
+      ],
+      "steps": [{ "at": 0, "recorded": "bob0" }]
+    },
+    {
+      "answers": [{ "late": { "after": 8000, "answer": "accepted" } }],
+      "events": [{ "chain": "bob", "count": 2 }],
+      "name": "a message during a slow push isn't lost",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        { "at": 18000, "chat": "$bob", "device": "%phone", "events": ["@bob1"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 3000, "recorded": "bob1" }
+      ]
+    },
+    {
+      "answers": [{ "late": { "after": 8000, "answer": "failed" } }],
+      "events": [{ "chain": "bob", "count": 1 }],
+      "in_session": ["%phone"],
+      "name": "confirming during a push that fails",
+      "pushes": [
+        { "at": 10000, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        {
+          "at": 14000,
+          "heads": { "device": "%phone", "graph": "$bob", "heads": ["@bob0"] }
+        },
+        { "at": 20000, "session_ended": "%phone" }
+      ]
+    },
+    {
+      "answers": [{ "late": { "after": 40000, "answer": "accepted" } }],
+      "events": [{ "chain": "bob", "count": 1 }],
+      "name": "an answer after 30 seconds is too late",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        { "at": 90000, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [{ "at": 0, "recorded": "bob0" }]
+    },
+    {
+      "answers": [{ "late": { "after": 95000, "answer": "gone" } }, "none"],
+      "events": [{ "chain": "bob", "count": 2 }],
+      "name": "a late answer isn't one to the next push",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        {
+          "at": 90000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0", "@bob1"]
+        },
+        {
+          "at": 240000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0", "@bob1"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 50000, "recorded": "bob1" }
+      ]
+    },
+    {
+      "answers": ["failed"],
+      "events": [{ "chain": "bob", "count": 1 }],
+      "name": "a device that starts a session gets time to confirm",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        { "at": 28000, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 18000, "session_started": "%phone" },
+        { "at": 22000, "session_ended": "%phone" }
+      ]
+    },
+    {
+      "answers": ["gone"],
+      "events": [{ "chain": "bob", "count": 3 }],
+      "name": "an endpoint is gone until the device is back",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        {
+          "at": 5000000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob2"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 60000, "recorded": "bob1" },
+        { "at": 3600000, "session_started": "%phone" },
+        {
+          "at": 3602000,
+          "heads": { "device": "%phone", "graph": "$bob", "heads": ["@bob1"] }
+        },
+        { "at": 3620000, "session_ended": "%phone" },
+        { "at": 5000000, "recorded": "bob2" }
+      ]
+    },
+    {
+      "answers": ["gone"],
+      "events": [{ "chain": "bob", "count": 2 }],
+      "name": "events for a gone endpoint wait for the device",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        {
+          "at": 3610000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0", "@bob1"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 60000, "recorded": "bob1" },
+        { "at": 3600000, "session_started": "%phone" },
+        { "at": 3603000, "session_ended": "%phone" }
+      ]
+    },
+    {
+      "answers": ["gone"],
+      "events": [
+        { "chain": "bob", "count": 2 },
+        {
+          "author": "%phone",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200202020202020202020202020202020202020202020202020202020202020202900000925395c4200202020202020202020202020202020202020202020202020202020202020202b868747470733a2f2f707573682e6578616d706c652f6e6577c40104c40105c2",
+          "content": {
+            "push_endpoint": {
+              "auth": "05",
+              "device": "%phone",
+              "key": "04",
+              "preview": false,
+              "url": "https://push.example/new"
+            }
+          },
+          "graph": "$account",
+          "label": "endpoint"
+        }
+      ],
+      "in_session": ["%phone"],
+      "name": "a new endpoint works at once",
+      "pushes": [
+        {
+          "at": 10000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        {
+          "at": 20000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        { "at": 30000, "chat": "$bob", "device": "%phone", "events": ["@bob1"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 20000, "recorded": "endpoint" },
+        { "at": 22000, "session_ended": "%phone" },
+        { "at": 30000, "recorded": "bob1" }
+      ]
+    },
+    {
+      "answers": [{ "late": { "after": 10000, "answer": "gone" } }],
+      "events": [
+        { "chain": "bob", "count": 1 },
+        {
+          "author": "%phone",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200202020202020202020202020202020202020202020202020202020202020202900000925395c4200202020202020202020202020202020202020202020202020202020202020202b868747470733a2f2f707573682e6578616d706c652f6e6577c40104c40105c2",
+          "content": {
+            "push_endpoint": {
+              "auth": "05",
+              "device": "%phone",
+              "key": "04",
+              "preview": false,
+              "url": "https://push.example/new"
+            }
+          },
+          "graph": "$account",
+          "label": "endpoint"
+        }
+      ],
+      "in_session": ["%phone"],
+      "name": "a push to the old endpoint doesn't count",
+      "pushes": [
+        {
+          "at": 10000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0"]
+        },
+        { "at": 15000, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 15000, "recorded": "endpoint" },
+        { "at": 16000, "session_ended": "%phone" }
+      ]
+    },
+    {
+      "devices": [],
+      "events": [
+        { "chain": "bob", "count": 3 },
+        {
+          "author": "%phone",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200202020202020202020202020202020202020202020202020202020202020202900000925395c4200202020202020202020202020202020202020202020202020202020202020202b868747470733a2f2f707573682e6578616d706c652f6e6577c40104c40105c2",
+          "content": {
+            "push_endpoint": {
+              "auth": "05",
+              "device": "%phone",
+              "key": "04",
+              "preview": false,
+              "url": "https://push.example/new"
+            }
+          },
+          "graph": "$account",
+          "label": "endpoint"
+        }
+      ],
+      "name": "a new device only hears about new events",
+      "pushes": [
+        {
+          "at": 16000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob1"]
+        },
+        {
+          "at": 100000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob2"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 5000, "recorded": "endpoint" },
+        { "at": 6000, "recorded": "bob1" },
+        { "at": 7000, "session_ended": "%phone" },
+        { "at": 100000, "recorded": "bob2" }
+      ]
+    },
+    {
+      "events": [
+        { "chain": "bob", "count": 2 },
+        {
+          "author": "%phone",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200202020202020202020202020202020202020202020202020202020202020202900000925395c4200202020202020202020202020202020202020202020202020202020202020202a0c40104c40105c2",
+          "content": {
+            "push_endpoint": {
+              "auth": "05",
+              "device": "%phone",
+              "key": "04",
+              "preview": false,
+              "url": ""
+            }
+          },
+          "graph": "$account",
+          "label": "endpoint"
+        }
+      ],
+      "in_session": ["%phone"],
+      "name": "an empty URL ends the pushes",
+      "pushes": [],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 5000, "recorded": "endpoint" },
+        { "at": 6000, "recorded": "bob1" }
+      ]
+    },
+    {
+      "answers": ["failed"],
+      "events": [
+        { "chain": "bob", "count": 2 },
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200101010101010101010101010101010101010101010101010101010101010101900000924ec4200202020202020202020202020202020202020202020202020202020202020202",
+          "content": { "device_gone": { "pk": "%phone" } },
+          "graph": "$account",
+          "label": "gone"
+        }
+      ],
+      "name": "a removed device gets no pushes",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 5000, "recorded": "gone" },
+        { "at": 6000, "recorded": "bob1" }
+      ]
+    },
+    {
+      "devices": ["%phone", "%tablet"],
+      "events": [
+        { "chain": "bob", "count": 3 },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200303030303030303030303030303030303030303030303030303030303030303900000924293c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4203f7a93a26fefd119063cc4680d13634e0d7712224dab75741fa0fcaebc0b6f6300",
+          "content": {
+            "read_up_to": { "event": "@bob0", "graph": "$bob", "rank": 0 }
+          },
+          "graph": "$account",
+          "label": "read"
+        },
+        {
+          "author": "%tablet",
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200303030303030303030303030303030303030303030303030303030303030303900000924293c420fe27abf5d1f8914b64d8590ea0a2764d2d32cebcf8c5fd04201c8512c6fb179dc4200ea7cfb132ee3930441536da5884e015a25f13aa4e1eba8a54523ca42fc162e701",
+          "content": {
+            "read_up_to": { "event": "@bob1", "graph": "$bob", "rank": 1 }
+          },
+          "graph": "$account",
+          "label": "read2"
+        }
+      ],
+      "name": "two devices and one user",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        { "at": 0, "chat": "$bob", "device": "%tablet", "events": ["@bob0"] },
+        {
+          "at": 400000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob2"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 5000, "session_started": "%tablet" },
+        {
+          "at": 8000,
+          "heads": { "device": "%tablet", "graph": "$bob", "heads": ["@bob0"] }
+        },
+        { "at": 8000, "recorded": "read" },
+        { "at": 20000, "recorded": "bob1" },
+        {
+          "at": 21000,
+          "heads": { "device": "%tablet", "graph": "$bob", "heads": ["@bob1"] }
+        },
+        { "at": 24000, "recorded": "read2" },
+        { "at": 400000, "recorded": "bob2" },
+        {
+          "at": 401000,
+          "heads": { "device": "%tablet", "graph": "$bob", "heads": ["@bob2"] }
+        }
+      ]
+    },
+    {
+      "devices": ["%phone", "%tablet"],
+      "events": [
+        {
+          "author": "%tablet",
+          "bytes": "920396c4200a1145b7b20ed7e20e0ed22f49b9a4bf8bb6d3842fe0b2272f653ab9bdcb2892c4200303030303030303030303030303030303030303030303030303030303030303900000920193a0c402686900",
+          "content": {
+            "send": { "kind": "normal", "message": "6869", "sender": "" }
+          },
+          "graph": "$ann",
+          "label": "send"
+        },
+        { "chain": "bob", "count": 1 }
+      ],
+      "in_session": ["%tablet"],
+      "name": "writing on another device counts as active",
+      "pushes": [
+        { "at": 40000, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "send" },
+        { "at": 30000, "recorded": "bob0" },
+        {
+          "at": 31000,
+          "heads": { "device": "%tablet", "graph": "$bob", "heads": ["@bob0"] }
+        }
+      ]
+    },
+    {
+      "devices": ["%phone", "%tablet"],
+      "events": [{ "chain": "bob", "count": 1 }],
+      "in_session": ["%phone", "%tablet"],
+      "name": "a device confirms only for itself",
+      "pushes": [
+        { "at": 10000, "chat": "$bob", "device": "%phone", "events": ["@bob0"] }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        {
+          "at": 1000,
+          "heads": { "device": "%tablet", "graph": "$bob", "heads": ["@bob0"] }
+        }
+      ]
+    },
+    {
+      "answers": ["failed"],
+      "devices": ["%phone", "%tablet"],
+      "events": [{ "chain": "bob", "count": 2 }],
+      "name": "a failure is about one device",
+      "pushes": [
+        { "at": 0, "chat": "$bob", "device": "%phone", "events": ["@bob0"] },
+        { "at": 0, "chat": "$bob", "device": "%tablet", "events": ["@bob0"] },
+        {
+          "at": 10000,
+          "chat": "$bob",
+          "device": "%tablet",
+          "events": ["@bob1"]
+        },
+        {
+          "at": 60000,
+          "chat": "$bob",
+          "device": "%phone",
+          "events": ["@bob0", "@bob1"]
+        }
+      ],
+      "steps": [
+        { "at": 0, "recorded": "bob0" },
+        { "at": 5000, "recorded": "bob1" }
+      ]
+    }
+  ]
+}
