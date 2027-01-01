@@ -1,0 +1,489 @@
+{
+  "defaults": { "author": "%device", "graph": "$bob", "time": 0 },
+  "graphs": {
+    "account": { "account": "%me" },
+    "away": {
+      "group": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+    },
+    "bob": { "friend": ["%me", "%bob"] },
+    "club": {
+      "group": "0909090909090909090909090909090909090909090909090909090909090909"
+    },
+    "gone": {
+      "group": "0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e"
+    },
+    "lab": {
+      "group": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+    },
+    "talk": {
+      "conference": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c"
+    }
+  },
+  "home": {
+    "away": [
+      "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+    ],
+    "conferences": [
+      "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c"
+    ],
+    "friends": [
+      "0202020202020202020202020202020202020202020202020202020202020202"
+    ],
+    "gone": [
+      "0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e"
+    ],
+    "groups": [
+      "0909090909090909090909090909090909090909090909090909090909090909"
+    ]
+  },
+  "homes": [
+    {
+      "events": [
+        {
+          "bytes": "920396c42073119215f9ead5897516ded9094c34ba48e456c34d4f3401ec89da7e852e4606c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000920193a24d65c402686900",
+          "content": {
+            "send": { "kind": "normal", "message": "6869", "sender": "Me" }
+          },
+          "label": "hi"
+        }
+      ],
+      "name": "forward device message to friend",
+      "outcome": "sends"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4202afb755e9f21ee551f5e0b306d2e44c3026fb9ad98da060b507f75b6d3af3e43c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000920193a24d65c402686900",
+          "content": {
+            "send": { "kind": "normal", "message": "6869", "sender": "Me" }
+          },
+          "graph": "$club",
+          "label": "hi"
+        }
+      ],
+      "name": "forward device message to group",
+      "outcome": "sends"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c420ac884dd61b03a4a56dff196f6bd739fc43dafd565b5f4a1f5be9a6ceb50ef3d4c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000920193a24d65c402686900",
+          "content": {
+            "send": { "kind": "normal", "message": "6869", "sender": "Me" }
+          },
+          "graph": "$talk",
+          "label": "hi"
+        }
+      ],
+      "name": "forward device message to conference",
+      "outcome": "sends"
+    },
+    {
+      "away": "waits",
+      "events": [
+        {
+          "bytes": "920396c4208ef2af9255fac39ff7117dc5bbb61f99a86807a313d6a599028e648fdf5a6fd5c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000920193a24d65c402686900",
+          "content": {
+            "send": { "kind": "normal", "message": "6869", "sender": "Me" }
+          },
+          "graph": "$away",
+          "label": "hi"
+        }
+      ],
+      "name": "queue device group message while home is offline and send on rejoin",
+      "outcome": "sends"
+    },
+    {
+      "away": "waits",
+      "events": [
+        {
+          "bytes": "920396c4204d7ee457e54338159e989a42923ba8cddc13640ebc26ea7afed8acc89c42e3f8c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000920193a24d65c402686900",
+          "content": {
+            "send": { "kind": "normal", "message": "6869", "sender": "Me" }
+          },
+          "graph": "$gone",
+          "label": "hi"
+        }
+      ],
+      "name": "queue device group message after Tox loses group and send on rejoin",
+      "outcome": "sends"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4201cb650ce3c261471e8f370865a6d0ed2c775dbd5a0efc678f086a6e5c245354bc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000920193a24d65c402686900",
+          "content": {
+            "send": { "kind": "normal", "message": "6869", "sender": "Me" }
+          },
+          "graph": "$lab",
+          "label": "hi"
+        }
+      ],
+      "name": "drop device message for unknown chat",
+      "outcome": "dropped"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c42073119215f9ead5897516ded9094c34ba48e456c34d4f3401ec89da7e852e4606c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000920596a24d6590a76361742e706e6703c291c4200707070707070707070707070707070707070707070707070707070707070707",
+          "content": {
+            "file": {
+              "blob": "0707070707070707070707070707070707070707070707070707070707070707",
+              "file_id": null,
+              "incoming": false,
+              "name": "cat.png",
+              "sender": "Me",
+              "size": 3
+            }
+          },
+          "label": "cat"
+        }
+      ],
+      "name": "fetch device file before sending to friend",
+      "outcome": "fetches"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4202afb755e9f21ee551f5e0b306d2e44c3026fb9ad98da060b507f75b6d3af3e43c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000920596a24d6590a76361742e706e6703c291c4200707070707070707070707070707070707070707070707070707070707070707",
+          "content": {
+            "file": {
+              "blob": "0707070707070707070707070707070707070707070707070707070707070707",
+              "file_id": null,
+              "incoming": false,
+              "name": "cat.png",
+              "sender": "Me",
+              "size": 3
+            }
+          },
+          "graph": "$club",
+          "label": "cat"
+        }
+      ],
+      "name": "fetch device group file when sharing is enabled or refuse otherwise",
+      "outcome": { "with_group_files": "fetches", "without": "refused" }
+    },
+    {
+      "away": { "with_group_files": "waits", "without": "refused" },
+      "events": [
+        {
+          "bytes": "920396c4208ef2af9255fac39ff7117dc5bbb61f99a86807a313d6a599028e648fdf5a6fd5c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000920596a24d6590a76361742e706e6703c291c4200707070707070707070707070707070707070707070707070707070707070707",
+          "content": {
+            "file": {
+              "blob": "0707070707070707070707070707070707070707070707070707070707070707",
+              "file_id": null,
+              "incoming": false,
+              "name": "cat.png",
+              "sender": "Me",
+              "size": 3
+            }
+          },
+          "graph": "$away",
+          "label": "cat"
+        }
+      ],
+      "name": "queue device group file while offline if sharing is enabled or refuse otherwise",
+      "outcome": { "with_group_files": "fetches", "without": "refused" }
+    },
+    {
+      "away": { "with_group_files": "waits", "without": "refused" },
+      "events": [
+        {
+          "bytes": "920396c4204d7ee457e54338159e989a42923ba8cddc13640ebc26ea7afed8acc89c42e3f8c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000920596a24d6590a76361742e706e6703c291c4200707070707070707070707070707070707070707070707070707070707070707",
+          "content": {
+            "file": {
+              "blob": "0707070707070707070707070707070707070707070707070707070707070707",
+              "file_id": null,
+              "incoming": false,
+              "name": "cat.png",
+              "sender": "Me",
+              "size": 3
+            }
+          },
+          "graph": "$gone",
+          "label": "cat"
+        }
+      ],
+      "name": "queue device group file after Tox loss if sharing is enabled or refuse otherwise",
+      "outcome": { "with_group_files": "fetches", "without": "refused" }
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c420ac884dd61b03a4a56dff196f6bd739fc43dafd565b5f4a1f5be9a6ceb50ef3d4c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000920596a24d6590a76361742e706e6703c291c4200707070707070707070707070707070707070707070707070707070707070707",
+          "content": {
+            "file": {
+              "blob": "0707070707070707070707070707070707070707070707070707070707070707",
+              "file_id": null,
+              "incoming": false,
+              "name": "cat.png",
+              "sender": "Me",
+              "size": 3
+            }
+          },
+          "graph": "$talk",
+          "label": "cat"
+        }
+      ],
+      "name": "refuse device file for conference",
+      "outcome": "refused"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924293c42073119215f9ead5897516ded9094c34ba48e456c34d4f3401ec89da7e852e4606c420070707070707070707070707070707070707070707070707070707070707070703",
+          "content": {
+            "read_up_to": {
+              "event": "0707070707070707070707070707070707070707070707070707070707070707",
+              "graph": "$bob",
+              "rank": 3
+            }
+          },
+          "graph": "$account",
+          "label": "read"
+        }
+      ],
+      "name": "record device read marker in account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d9000009244959200c4200909090909090909090909090909090909090909090909090909090909090909c42002020202020202020202020202020202020202020202020202020202020202029201c4200c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0cc4200404040404040404040404040404040404040404040404040404040404040404c3",
+          "content": {
+            "merge_chat": {
+              "bot": "%bob",
+              "chat": {
+                "group": "0909090909090909090909090909090909090909090909090909090909090909"
+              },
+              "into": {
+                "conference": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c"
+              },
+              "into_bot": "0404040404040404040404040404040404040404040404040404040404040404",
+              "merged": true
+            }
+          },
+          "graph": "$account",
+          "label": "merge"
+        }
+      ],
+      "name": "record device chat merge in account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d9000009245939200c4200909090909090909090909090909090909090909090909090909090909090909c4200202020202020202020202020202020202020202020202020202020202020202c3",
+          "content": {
+            "relay_bot": {
+              "bot": "%bob",
+              "chat": {
+                "group": "0909090909090909090909090909090909090909090909090909090909090909"
+              },
+              "relays": true
+            }
+          },
+          "graph": "$account",
+          "label": "relay"
+        }
+      ],
+      "name": "record device relay bot in account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924b920092009290c2",
+          "content": {
+            "setting": {
+              "scope": "account",
+              "setting": { "mute": { "mentions": false, "until": null } }
+            }
+          },
+          "graph": "$account",
+          "label": "mute"
+        }
+      ],
+      "name": "record device setting in account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924c920000",
+          "content": { "clear_setting": { "kind": 0, "scope": "account" } },
+          "graph": "$account",
+          "label": "unmute"
+        }
+      ],
+      "name": "record cleared device setting in account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924093c42003030303030303030303030303030303030303030303030303030303030303039090",
+          "content": {
+            "want_friend": {
+              "nospam": null,
+              "pk": "0303030303030303030303030303030303030303030303030303030303030303",
+              "request_message": null
+            }
+          },
+          "graph": "$account",
+          "label": "befriend"
+        }
+      ],
+      "name": "record device friend addition in account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d9000009241c4200202020202020202020202020202020202020202020202020202020202020202",
+          "content": { "unwant_friend": { "pk": "%bob" } },
+          "graph": "$account",
+          "label": "unfriend"
+        }
+      ],
+      "name": "record device friend removal in account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924792009200a24d65",
+          "content": {
+            "want": { "subject": "account", "value": { "name": "Me" } }
+          },
+          "graph": "$account",
+          "label": "name"
+        }
+      ],
+      "name": "record account name wish from device",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924d92c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0da550686f6e65",
+          "content": { "device": { "name": "Phone", "pk": "%device" } },
+          "graph": "$account",
+          "label": "named"
+        }
+      ],
+      "name": "record device name in account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924ec4200505050505050505050505050505050505050505050505050505050505050505",
+          "content": {
+            "device_gone": {
+              "pk": "0505050505050505050505050505050505050505050505050505050505050505"
+            }
+          },
+          "graph": "$account",
+          "label": "gone"
+        }
+      ],
+      "name": "record device removal in account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000924f9300a34c616201",
+          "content": {
+            "new_chat": { "kind": "group", "name": "Lab", "privacy": "private" }
+          },
+          "graph": "$account",
+          "label": "found"
+        }
+      ],
+      "name": "record new chat request from device",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000925092c4200f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f90",
+          "content": {
+            "join_chat": {
+              "chat_id": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+              "password": null
+            }
+          },
+          "graph": "$account",
+          "label": "join"
+        }
+      ],
+      "name": "record join chat request from device",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d9000009251929200c4200909090909090909090909090909090909090909090909090909090909090909c4200202020202020202020202020202020202020202020202020202020202020202",
+          "content": {
+            "invite_to_chat": {
+              "chat": {
+                "group": "0909090909090909090909090909090909090909090909090909090909090909"
+              },
+              "friend": "%bob"
+            }
+          },
+          "graph": "$account",
+          "label": "invite"
+        }
+      ],
+      "name": "record chat invite request from device",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000925495c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0da6436c69656e74a550686f6e65aa416e64726f696420313690",
+          "content": {
+            "device_info": {
+              "app": "Client",
+              "device": "%device",
+              "host": "Phone",
+              "os": "Android 16"
+            }
+          },
+          "graph": "$account",
+          "label": "info"
+        }
+      ],
+      "name": "record device info in account",
+      "outcome": "kept"
+    },
+    {
+      "events": [
+        {
+          "bytes": "920396c4206fcb85e59b8be9d9e8851d580aaa9237821cddedab6214ee43b0a08ccafbaadfc4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d900000925395c4200d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0dbb68747470733a2f2f707573682e6578616d706c652f75702f616263c4410411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111c41022222222222222222222222222222222c2",
+          "content": {
+            "push_endpoint": {
+              "auth": "22222222222222222222222222222222",
+              "device": "%device",
+              "key": "0411111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+              "preview": false,
+              "url": "https://push.example/up/abc"
+            }
+          },
+          "graph": "$account",
+          "label": "push"
+        }
+      ],
+      "name": "record device push endpoint in account",
+      "outcome": "kept"
+    }
+  ],
+  "keys": {
+    "bob": "0202020202020202020202020202020202020202020202020202020202020202",
+    "device": "0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+    "me": "0101010101010101010101010101010101010101010101010101010101010101"
+  }
+}

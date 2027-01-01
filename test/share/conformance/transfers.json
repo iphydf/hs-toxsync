@@ -1,0 +1,726 @@
+{
+  "cases": [
+    {
+      "name": "receive in-order file and stop at declared size",
+      "steps": [
+        {
+          "at": 0,
+          "out": [
+            {
+              "offered": {
+                "id": "0707070707070707070707070707070707070707",
+                "kind": 9,
+                "size": 5,
+                "transfer": 0
+              }
+            }
+          ],
+          "receive": {
+            "init": {
+              "id": "0707070707070707070707070707070707070707",
+              "kind": 9,
+              "size": 5,
+              "transfer": 0
+            }
+          }
+        },
+        {
+          "accept": 0,
+          "at": 0,
+          "out": [
+            {
+              "send": {
+                "init_ack": { "flags": 0, "max_data": 1369, "transfer": 0 }
+              }
+            }
+          ]
+        },
+        {
+          "at": 1,
+          "out": [
+            { "got": { "data": "0102", "offset": 0, "transfer": 0 } },
+            { "send": { "data_ack": { "seqs": [0], "transfer": 0 } } }
+          ],
+          "receive": { "data": { "data": "0102", "seq": 0, "transfer": 0 } }
+        },
+        {
+          "at": 1,
+          "out": [
+            { "got": { "data": "0304", "offset": 2, "transfer": 0 } },
+            { "send": { "data_ack": { "seqs": [1, 0], "transfer": 0 } } }
+          ],
+          "receive": { "data": { "data": "0304", "seq": 1, "transfer": 0 } }
+        },
+        {
+          "at": 1,
+          "out": [
+            { "got": { "data": "05", "offset": 4, "transfer": 0 } },
+            { "send": { "data_ack": { "seqs": [2, 1, 0], "transfer": 0 } } },
+            { "received": { "ok": true, "transfer": 0 } }
+          ],
+          "receive": { "data": { "data": "05ff", "seq": 2, "transfer": 0 } }
+        }
+      ]
+    },
+    {
+      "name": "deliver buffered data once gap fills",
+      "steps": [
+        {
+          "at": 0,
+          "receive": {
+            "init": {
+              "id": "0707070707070707070707070707070707070707",
+              "kind": 9,
+              "size": 4,
+              "transfer": 0
+            }
+          }
+        },
+        { "accept": 0, "at": 0 },
+        {
+          "at": 1,
+          "out": [{ "send": { "data_ack": { "seqs": [1], "transfer": 0 } } }],
+          "receive": { "data": { "data": "0304", "seq": 1, "transfer": 0 } }
+        },
+        {
+          "at": 1,
+          "out": [
+            { "got": { "data": "01020304", "offset": 0, "transfer": 0 } },
+            { "send": { "data_ack": { "seqs": [0, 1], "transfer": 0 } } },
+            { "received": { "ok": true, "transfer": 0 } }
+          ],
+          "receive": { "data": { "data": "0102", "seq": 0, "transfer": 0 } }
+        }
+      ]
+    },
+    {
+      "name": "re-ack already delivered packet",
+      "steps": [
+        {
+          "at": 0,
+          "receive": {
+            "init": {
+              "id": "0707070707070707070707070707070707070707",
+              "kind": 9,
+              "size": 6,
+              "transfer": 0
+            }
+          }
+        },
+        { "accept": 0, "at": 0 },
+        {
+          "at": 1,
+          "receive": { "data": { "data": "0102", "seq": 0, "transfer": 0 } }
+        },
+        {
+          "at": 1,
+          "out": [
+            { "send": { "data_ack": { "seqs": [0, 0], "transfer": 0 } } }
+          ],
+          "receive": { "data": { "data": "0102", "seq": 0, "transfer": 0 } }
+        }
+      ]
+    },
+    {
+      "name": "buffer at most 1024 packets past gap and skip acks beyond limit",
+      "steps": [
+        {
+          "at": 0,
+          "receive": {
+            "init": {
+              "id": "0707070707070707070707070707070707070707",
+              "kind": 9,
+              "size": 1026,
+              "transfer": 0
+            }
+          }
+        },
+        { "accept": 0, "at": 0 },
+        {
+          "at": 1,
+          "receive": { "data": { "data": "2a", "seq": 1, "transfer": 0 } },
+          "seqs": [1, 1023]
+        },
+        {
+          "at": 1,
+          "out": [],
+          "receive": { "data": { "data": "2a", "seq": 1024, "transfer": 0 } }
+        },
+        {
+          "at": 2,
+          "out": [
+            {
+              "got": {
+                "data": "2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a",
+                "offset": 0,
+                "transfer": 0
+              }
+            },
+            {
+              "send": { "data_ack": { "seqs": [0, 1023, 1022], "transfer": 0 } }
+            }
+          ],
+          "receive": { "data": { "data": "2a", "seq": 0, "transfer": 0 } }
+        },
+        {
+          "at": 3,
+          "out": [
+            { "got": { "data": "2a", "offset": 1024, "transfer": 0 } },
+            {
+              "send": { "data_ack": { "seqs": [1024, 0, 1023], "transfer": 0 } }
+            }
+          ],
+          "receive": { "data": { "data": "2a", "seq": 1024, "transfer": 0 } }
+        },
+        {
+          "at": 3,
+          "out": [
+            { "got": { "data": "2a", "offset": 1025, "transfer": 0 } },
+            {
+              "send": { "data_ack": { "seqs": [1025, 1024, 0], "transfer": 0 } }
+            },
+            { "received": { "ok": true, "transfer": 0 } }
+          ],
+          "receive": { "data": { "data": "2a", "seq": 1025, "transfer": 0 } }
+        }
+      ]
+    },
+    {
+      "name": "ignore data for declined transfer",
+      "steps": [
+        {
+          "at": 0,
+          "receive": {
+            "init": {
+              "id": "0707070707070707070707070707070707070707",
+              "kind": 9,
+              "size": 4,
+              "transfer": 0
+            }
+          }
+        },
+        { "at": 0, "decline": 0, "out": [] },
+        {
+          "at": 1,
+          "out": [],
+          "receive": { "data": { "data": "0102", "seq": 0, "transfer": 0 } }
+        }
+      ]
+    },
+    {
+      "name": "ignore empty data and unknown transfer IDs",
+      "steps": [
+        {
+          "at": 0,
+          "receive": {
+            "init": {
+              "id": "0707070707070707070707070707070707070707",
+              "kind": 9,
+              "size": 4,
+              "transfer": 0
+            }
+          }
+        },
+        { "accept": 0, "at": 0 },
+        {
+          "at": 1,
+          "out": [],
+          "receive": { "data": { "data": "", "seq": 0, "transfer": 0 } }
+        },
+        {
+          "at": 1,
+          "out": [],
+          "receive": { "data": { "data": "0102", "seq": 0, "transfer": 5 } }
+        }
+      ]
+    },
+    {
+      "name": "abort receive 30 seconds after sender goes quiet",
+      "steps": [
+        {
+          "at": 0,
+          "receive": {
+            "init": {
+              "id": "0707070707070707070707070707070707070707",
+              "kind": 9,
+              "size": 10,
+              "transfer": 0
+            }
+          }
+        },
+        { "accept": 0, "at": 0 },
+        {
+          "at": 1,
+          "receive": { "data": { "data": "01", "seq": 0, "transfer": 0 } }
+        },
+        { "at": 30.9, "out": [], "tick": true },
+        {
+          "at": 31,
+          "out": [{ "received": { "ok": false, "transfer": 0 } }],
+          "tick": true
+        }
+      ]
+    },
+    {
+      "name": "scale inactivity timeout by concurrent transfer count",
+      "steps": [
+        {
+          "at": 0,
+          "receive": {
+            "init": {
+              "id": "0707070707070707070707070707070707070707",
+              "kind": 9,
+              "size": 10,
+              "transfer": 0
+            }
+          }
+        },
+        { "accept": 0, "at": 0 },
+        {
+          "at": 0,
+          "receive": {
+            "init": {
+              "id": "0707070707070707070707070707070707070707",
+              "kind": 9,
+              "size": 10,
+              "transfer": 1
+            }
+          }
+        },
+        { "accept": 1, "at": 0 },
+        { "at": 59.9, "out": [], "tick": true },
+        {
+          "at": 60,
+          "out": [
+            { "received": { "ok": false, "transfer": 0 } },
+            { "received": { "ok": false, "transfer": 1 } }
+          ],
+          "tick": true
+        }
+      ]
+    },
+    {
+      "name": "ack late packets for 2 seconds before forgetting transfer",
+      "steps": [
+        {
+          "at": 0,
+          "receive": {
+            "init": {
+              "id": "0707070707070707070707070707070707070707",
+              "kind": 9,
+              "size": 1,
+              "transfer": 0
+            }
+          }
+        },
+        { "accept": 0, "at": 0 },
+        {
+          "at": 1,
+          "out": [
+            { "got": { "data": "01", "offset": 0, "transfer": 0 } },
+            { "send": { "data_ack": { "seqs": [0], "transfer": 0 } } },
+            { "received": { "ok": true, "transfer": 0 } }
+          ],
+          "receive": { "data": { "data": "01", "seq": 0, "transfer": 0 } }
+        },
+        {
+          "at": 2.5,
+          "out": [
+            { "send": { "data_ack": { "seqs": [0, 0], "transfer": 0 } } }
+          ],
+          "receive": { "data": { "data": "01", "seq": 0, "transfer": 0 } }
+        },
+        { "at": 4.4, "tick": true },
+        {
+          "at": 4.4,
+          "out": [
+            { "send": { "data_ack": { "seqs": [0, 0, 0], "transfer": 0 } } }
+          ],
+          "receive": { "data": { "data": "01", "seq": 0, "transfer": 0 } }
+        },
+        { "at": 6.5, "tick": true },
+        {
+          "at": 6.5,
+          "out": [],
+          "receive": { "data": { "data": "01", "seq": 0, "transfer": 0 } }
+        }
+      ]
+    },
+    {
+      "name": "abort active transfers when peer leaves",
+      "steps": [
+        {
+          "at": 0,
+          "receive": {
+            "init": {
+              "id": "0707070707070707070707070707070707070707",
+              "kind": 9,
+              "size": 4,
+              "transfer": 0
+            }
+          }
+        },
+        { "accept": 0, "at": 0 },
+        {
+          "at": 1,
+          "receive": { "data": { "data": "01", "seq": 0, "transfer": 0 } }
+        },
+        {
+          "at": 1,
+          "leave": true,
+          "out": [{ "received": { "ok": false, "transfer": 0 } }]
+        }
+      ]
+    },
+    {
+      "name": "retry INIT every 32 seconds up to 8 times before aborting",
+      "steps": [
+        {
+          "at": 0,
+          "out": [
+            {
+              "send": {
+                "init": {
+                  "id": "0707070707070707070707070707070707070707",
+                  "kind": 9,
+                  "size": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "start": {
+            "data": "01",
+            "id": "0707070707070707070707070707070707070707",
+            "kind": 9
+          }
+        },
+        { "at": 31.9, "out": [], "tick": true },
+        {
+          "at": 32,
+          "out": [
+            {
+              "send": {
+                "init": {
+                  "id": "0707070707070707070707070707070707070707",
+                  "kind": 9,
+                  "size": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "tick": true
+        },
+        {
+          "at": 64,
+          "out": [
+            {
+              "send": {
+                "init": {
+                  "id": "0707070707070707070707070707070707070707",
+                  "kind": 9,
+                  "size": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "tick": true
+        },
+        {
+          "at": 96,
+          "out": [
+            {
+              "send": {
+                "init": {
+                  "id": "0707070707070707070707070707070707070707",
+                  "kind": 9,
+                  "size": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "tick": true
+        },
+        {
+          "at": 128,
+          "out": [
+            {
+              "send": {
+                "init": {
+                  "id": "0707070707070707070707070707070707070707",
+                  "kind": 9,
+                  "size": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "tick": true
+        },
+        {
+          "at": 160,
+          "out": [
+            {
+              "send": {
+                "init": {
+                  "id": "0707070707070707070707070707070707070707",
+                  "kind": 9,
+                  "size": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "tick": true
+        },
+        {
+          "at": 192,
+          "out": [
+            {
+              "send": {
+                "init": {
+                  "id": "0707070707070707070707070707070707070707",
+                  "kind": 9,
+                  "size": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "tick": true
+        },
+        {
+          "at": 224,
+          "out": [
+            {
+              "send": {
+                "init": {
+                  "id": "0707070707070707070707070707070707070707",
+                  "kind": 9,
+                  "size": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "tick": true
+        },
+        {
+          "at": 256,
+          "out": [{ "sent": { "ok": false, "transfer": 0 } }],
+          "tick": true
+        }
+      ]
+    },
+    {
+      "name": "send file within peer packet limit and finish on final ack",
+      "steps": [
+        {
+          "at": 0,
+          "out": [
+            {
+              "send": {
+                "init": {
+                  "id": "0707070707070707070707070707070707070707",
+                  "kind": 9,
+                  "size": 250,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "start": {
+            "data": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+            "id": "0707070707070707070707070707070707070707",
+            "kind": 9
+          }
+        },
+        {
+          "at": 0.1,
+          "out": [],
+          "receive": {
+            "init_ack": { "flags": 0, "max_data": 200, "transfer": 0 }
+          }
+        },
+        {
+          "at": 0.2,
+          "out": [
+            {
+              "send": {
+                "data": {
+                  "data": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+                  "seq": 0,
+                  "transfer": 0
+                }
+              }
+            },
+            {
+              "send": {
+                "data": {
+                  "data": "abababababababababababababababababababababababababababababababababababababababababababababababababab",
+                  "seq": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "tick": true
+        },
+        {
+          "at": 0.3,
+          "out": [],
+          "receive": { "data_ack": { "seqs": [0], "transfer": 0 } }
+        },
+        {
+          "at": 0.3,
+          "out": [{ "sent": { "ok": true, "transfer": 0 } }],
+          "receive": { "data_ack": { "seqs": [1], "transfer": 0 } }
+        }
+      ]
+    },
+    {
+      "name": "retransmit lost packet after 6 round trips",
+      "steps": [
+        {
+          "at": 0,
+          "start": {
+            "data": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+            "id": "0707070707070707070707070707070707070707",
+            "kind": 9
+          }
+        },
+        {
+          "at": 0.1,
+          "receive": {
+            "init_ack": { "flags": 0, "max_data": 200, "transfer": 0 }
+          }
+        },
+        {
+          "at": 0.2,
+          "out": [
+            {
+              "send": {
+                "data": {
+                  "data": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+                  "seq": 0,
+                  "transfer": 0
+                }
+              }
+            },
+            {
+              "send": {
+                "data": {
+                  "data": "abababababababababababababababababababababababababababababababababababababababababababababababababab",
+                  "seq": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "tick": true
+        },
+        {
+          "at": 0.3,
+          "out": [],
+          "receive": { "data_ack": { "seqs": [0], "transfer": 0 } }
+        },
+        { "at": 0.75, "out": [], "tick": true },
+        {
+          "at": 0.85,
+          "out": [
+            {
+              "send": {
+                "data": {
+                  "data": "abababababababababababababababababababababababababababababababababababababababababababababababababab",
+                  "seq": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "tick": true
+        },
+        {
+          "at": 0.95,
+          "out": [{ "sent": { "ok": true, "transfer": 0 } }],
+          "receive": { "data_ack": { "seqs": [1], "transfer": 0 } }
+        }
+      ]
+    },
+    {
+      "name": "allocate next free transfer ID and reject empty files",
+      "steps": [
+        {
+          "at": 0,
+          "out": [
+            {
+              "send": {
+                "init": {
+                  "id": "0707070707070707070707070707070707070707",
+                  "kind": 9,
+                  "size": 1,
+                  "transfer": 0
+                }
+              }
+            }
+          ],
+          "start": {
+            "data": "01",
+            "id": "0707070707070707070707070707070707070707",
+            "kind": 9
+          }
+        },
+        {
+          "at": 0,
+          "out": [
+            {
+              "send": {
+                "init": {
+                  "id": "0707070707070707070707070707070707070707",
+                  "kind": 9,
+                  "size": 1,
+                  "transfer": 1
+                }
+              }
+            }
+          ],
+          "start": {
+            "data": "02",
+            "id": "0707070707070707070707070707070707070707",
+            "kind": 9
+          }
+        },
+        {
+          "at": 0,
+          "out": [],
+          "start": {
+            "data": "",
+            "id": "0707070707070707070707070707070707070707",
+            "kind": 9
+          }
+        }
+      ]
+    },
+    {
+      "name": "abort outgoing transfers when peer leaves",
+      "steps": [
+        {
+          "at": 0,
+          "start": {
+            "data": "01",
+            "id": "0707070707070707070707070707070707070707",
+            "kind": 9
+          }
+        },
+        {
+          "at": 1,
+          "leave": true,
+          "out": [{ "sent": { "ok": false, "transfer": 0 } }]
+        }
+      ]
+    }
+  ]
+}
